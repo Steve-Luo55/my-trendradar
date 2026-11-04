@@ -1,6 +1,7 @@
 # 我的 TrendRadar
 
 - 首页：<https://steve-luo55.github.io/my-trendradar/>
+- 本轮全部抓取：<https://steve-luo55.github.io/my-trendradar/all/>
 - 热点阅读：<https://steve-luo55.github.io/my-trendradar/report/>
 - 官方界面的配置编辑器：<https://steve-luo55.github.io/my-trendradar/editor/>
 - 信源与更新说明：<https://steve-luo55.github.io/my-trendradar/sources.html>
@@ -17,9 +18,9 @@ GitHub 定时任务可能延迟。每次成功抓取后更新 GitHub Pages，电
 修改 `config/frequency_words.txt` 和 `config/config.yaml` 即可调整。
 
 当前使用关键词筛选，AI 分析和 AI 翻译关闭，无需大模型 API 密钥。
-网页只发布当次生成的 HTML，不公开数据库或密钥。
+网页发布当次报告和只包含标题、链接、时间与筛选状态的公开清单，不发布原始数据库或密钥。
 当前存储后端为 `local`，每次任务使用临时数据库，网页展示当前榜单，
-不提供跨次运行的历史记录或可靠的增量去重。
+不提供跨次运行的历史数据库或可靠的增量去重。自本次升级起，每次执行将 SQLite 数据库、原报告及 collection.json 上传为独立的 Actions artifact，命名 `collection-运行ID-尝试次数`，保留 30 天。到对应运行页底部的 Artifacts 下载，需要登录 GitHub。快照沿用仓库的读取权限；本仓库公开，不能把它当私密备份。未归档的旧数据库无法补回。
 
 ## 新闻报告与配置编辑器
 
@@ -69,3 +70,11 @@ GitHub 自身仍可能在公开仓库连续 60 天无活动时停用定时工作
 抓取或网页发布失败时查看对应步骤日志，旧网页会保持上次成功内容。
 部分信源可能临时不可用，网页会标明失败平台。
 需要历史记录时按官方文档配置 S3 兼容远程存储，并将 `storage.backend` 改为 `auto` 或 `remote`。
+
+## AI 分析与 Key
+
+在仓库 Secrets 配置 `AI_API_KEY`、`AI_MODEL` 和 `AI_ANALYSIS_ENABLED=true`。自定义接口另配 `AI_API_BASE`。默认不开启；设置后下次运行会产生模型费用。不要在可视化编辑器、源码或导出的 YAML 中填写 Key。
+
+分析会归纳传入标题和摘要；不会增加采集范围，也不会自动代替关键词筛选。若要语义筛选，需将 `filter.method` 改为 `ai`，再编辑 `config/ai_interests.txt`。公网静态编辑器无法替你安全保存服务端密钥。
+
+本副本移除了日志中的 Key 前缀，常见接口异常会在上报前脱敏，公开配置同时移除 Key 和自定义鉴权请求头。这些措施不能消除被恶意工作流、依赖或仓库写权限读取的风险，建议专用、限额和可撤销的 Key。

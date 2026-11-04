@@ -62,6 +62,24 @@ class AIExtraParamsTests(unittest.TestCase):
             with self.subTest(overrides=overrides):
                 self.assertEqual(self.chat_params(overrides), self.expected)
 
+    def test_provider_exception_does_not_expose_credentials(self):
+        self.completion.side_effect = ValueError('Rejected test-api-key and Bearer header-secret')
+        client = AIClient({**self.config, 'EXTRA_PARAMS': {'extra_headers': {'Authorization': 'Bearer header-secret'}}})
+        with self.assertRaises(RuntimeError) as error:
+            client.chat(self.messages)
+        self.assertNotIn('test-api-key', str(error.exception))
+        self.assertNotIn('header-secret', str(error.exception))
+        self.assertIn('[REDACTED]', str(error.exception))
+
+    def test_analysis_status_log_does_not_include_a_key_prefix(self):
+        from trendradar.ai.analyzer import AIAnalyzer
+        with patch('trendradar.ai.analyzer.load_prompt_template', return_value=('', '')), redirect_stdout(io.StringIO()) as output:
+            analyzer = AIAnalyzer({**self.config, 'API_KEY': 'private-prefix-example'}, {}, lambda: None)
+            analyzer.analyze([])
+        self.assertNotIn('private', output.getvalue())
+        self.assertIn('已配置', output.getvalue())
+        self.completion.assert_not_called()
+
     def test_extra_request_parameters_and_headers_are_forwarded(self):
         extra = {
             "top_p": 0.8,

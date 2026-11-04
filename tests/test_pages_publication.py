@@ -18,12 +18,12 @@ class PublicPagesTests(unittest.TestCase):
                 "telegram": {"bot_token": "bot-secret", "chat_id": "private-chat"},
                 "feishu": {"webhook_url": "https://private.example/webhook"},
             }},
-            "ai": {"api_key": "ai-secret", "model": "example/model"},
+            "ai": {"api_key": "ai-secret", "model": "example/model", "extra_params": {"extra_headers": {"Authorization": "header-secret"}}},
             "storage": {"remote": {"secret_access_key": "storage-secret", "retention_days": 7}},
         }
         public = prepare_pages.public_config(config)
         text = yaml.safe_dump(public)
-        for secret in ("private@example.com", "recipient@example.com", "smtp-secret", "bot-secret", "private-chat", "private.example", "ai-secret", "storage-secret"):
+        for secret in ("private@example.com", "recipient@example.com", "smtp-secret", "bot-secret", "private-chat", "private.example", "ai-secret", "storage-secret", "header-secret"):
             self.assertNotIn(secret, text)
         self.assertEqual(config["notification"]["channels"]["email"]["password"], "smtp-secret")
         self.assertEqual(public["ai"]["model"], "example/model")
@@ -55,6 +55,7 @@ class PublicPagesTests(unittest.TestCase):
             self.assertNotIn('Fresh news', home)
             self.assertTrue((destination / "editor/assets/script.js").is_file())
             self.assertTrue((destination / "sources.html").is_file())
+            self.assertTrue((destination / "all/index.html").is_file())
             self.assertFalse(list(destination.rglob("*.db")))
             self.assertFalse((destination / "editor/assets/not-for-publication.txt").exists())
             self.assertEqual((root / "output/index.html").read_text(), report)

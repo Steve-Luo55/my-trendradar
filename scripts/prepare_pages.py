@@ -9,6 +9,11 @@ import shutil
 
 import yaml
 
+if __package__:
+    from .collection_pages import publish_collection
+else:
+    from collection_pages import publish_collection
+
 ROOT = Path(__file__).resolve().parents[1]
 SITE_URL = "https://steve-luo55.github.io/my-trendradar/"
 
@@ -28,6 +33,8 @@ def public_config(config):
                 settings[key] = ""
     if "ai" in result:
         result["ai"]["api_key"] = ""
+        if isinstance(result["ai"].get("extra_params"), dict):
+            result["ai"]["extra_params"].pop("extra_headers", None)
     remote = result.get("storage", {}).get("remote", {})
     for key in remote:
         if key != "retention_days":
@@ -37,12 +44,13 @@ def public_config(config):
 
 def navigation(base="./"):
     return f'''<nav class="site-nav" aria-label="网站导航">
-<a href="{base}">首页</a><a href="{base}report/">热点报告</a><a href="{base}editor/">配置编辑器</a><a href="{base}sources.html">信源与更新说明</a>
+<a href="{base}">首页</a><a href="{base}report/">热点报告</a><a href="{base}all/">本轮全部抓取</a><a href="{base}editor/">配置编辑器</a><a href="{base}sources.html">信源与更新说明</a>
 </nav>'''
 STYLE = '''<style>
 .site-nav{max-width:1200px;margin:0 auto 16px;display:flex;flex-wrap:wrap;gap:8px;font:14px/1.5 system-ui,sans-serif}
 .site-nav a{padding:9px 14px;border:1px solid #e2e8f0;border-radius:8px;color:#334155;background:#fff;text-decoration:none}
 .site-nav a:hover,.site-nav a:focus-visible{color:#4f46e5;border-color:#818cf8;outline:2px solid transparent}
+.collection-note{max-width:1200px;margin:0 auto 16px;padding:12px 16px;background:#edf4f3;color:#304950;border-radius:8px;font:14px/1.7 system-ui,sans-serif}.collection-note a{color:#126b63}
 @media screen and (max-width:480px){.site-nav{gap:6px}.site-nav a{padding:8px 10px;font-size:12px}}
 </style>'''
 
@@ -70,7 +78,7 @@ a{color:inherit}header,main,footer{max-width:1120px;margin:auto;padding:0 28px}h
 <h1>从这里开始，找到你关心的变化。</h1><p class="intro">先阅读最新热点，再按需要调整关注词和订阅源。阅读页面与配置工具分开，每个入口只做一件事。</p>
 <div class="status">'''
     html += f'<span>报告生成 <strong>{generated}</strong>（北京时间）</span><span>已配置 <strong>{platforms} 个热榜 · {feeds} 个 RSS</strong></span><span>邮件计划 <strong>08:30 / 20:30</strong></span>'
-    html += '''</div></section><section class="cards" aria-label="选择页面">
+    html += '''</div><p><a href="all/">查看本轮全部抓取（含未命中条目） →</a></p></section><section class="cards" aria-label="选择页面">
 <a class="card primary" href="report/"><span class="card-number">01 / READER</span><h2>阅读热点报告</h2><p>查看关键词热点，以及 Google Trends 美国、GitHub Trending 和科技订阅。保留官方报告的搜索、主题与导出功能。</p><span class="card-action">进入阅读页 →</span></a>
 <a class="card" href="editor/"><span class="card-number">02 / SETTINGS</span><h2>可视化配置</h2><p>调整订阅源、关键词和展示方式。默认显示可视化设置，原始配置文件需要时再打开。</p><span class="card-action">打开配置工具 →</span></a>
 <a class="card" href="sources.html"><span class="card-number">03 / COVERAGE</span><h2>了解信源与更新</h2><p>查看接入了什么、尚未覆盖什么，以及采集、邮件和数据保存的实际边界。</p><span class="card-action">查看覆盖说明 →</span></a>
@@ -91,10 +99,12 @@ def prepare_pages(output=None):
     output.mkdir(parents=True)
     config = yaml.safe_load((ROOT / "config/config.yaml").read_text())
     html = report.read_text().replace("</head>", STYLE + "</head>", 1)
-    html = html.replace("<body>", "<body>" + navigation("../"), 1)
+    note = '<p class="collection-note">“命中”统计符合标题关键词及时间规则的条目，不是来源抓取成功率。<a href="../all/">查看本轮全部抓取、未命中条目和来源状态 →</a></p>'
+    html = html.replace("<body>", "<body>" + navigation("../") + note, 1)
     (output / "report").mkdir()
     (output / "report/index.html").write_text(with_canonical(html, SITE_URL + "report/"))
     (output / "index.html").write_text(home_page(report.read_text(), config))
+    publish_collection(ROOT, output, config, navigation("../"), lambda body: with_canonical(body, SITE_URL + "all/"))
     (output / ".nojekyll").touch()
 
     editor = output / "editor"
@@ -132,10 +142,11 @@ th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left;overflow
 Google Trends 美国使用 Google 官方 Trending Now RSS，它是美国地区的近期热搜，不是全球总榜，也不包含完整的关键词历史曲线。
 热搜词链接打开该词的 Google Trends 查询页；本站没有抓取或保存该查询页的历史数据。
 Hacker News 通过 hnrss.org 订阅获取，Ars Technica 使用媒体自有 RSS。雅虎财经默认 RSS 地址因返回 404 已关闭，阮一峰博客保持关闭。</p>
-<h2>筛选与保存</h2><p>关键词区域展示匹配到的条目，RSS 同时启用 1 天的新鲜度过滤。
+<h2>筛选与保存</h2><p>关键词区域按标题匹配，规则包含中英文科技词。RSS 默认只展示 1 天内条目；Ars Technica 单独放宽为 3 天，避免周末更新较少时出现空白。
 Google Trends、GitHub Trending、Hacker News 和 Ars Technica 另外完整展示各源最多 20 条，不受关键词过滤；部分条目可能同时出现在关键词区域。
 当前没有开启 AI 筛选、翻译或分析，关键词命中不代表内容经过事实核验。
-每轮使用临时数据库，当前站点没有跨次运行的历史记录或可靠的增量去重。</p>
+<a href="all/">本轮全部抓取</a>可以按来源查看未命中与超出时间窗口的标题。热榜和 RSS 只读取来源当前返回的条目，没有抓取完整文章或遍历历史。
+每轮使用临时数据库，当前站点没有跨次运行的历史记录或可靠的增量去重；自本次升级起，每轮数据库及报告另存为 Actions 的 collection 快照，保留 30 天。旧轮次的数据库未归档，无法追溯补回。</p>
 <h2>什么时候更新与发邮件</h2><p>网页计划每小时第 37 分钟抓取更新。邮件另设每天北京时间 08:30、20:30 两次，普通网页更新不发邮件。
 两种任务都使用本次抓取的当前榜单，并非全天历史汇总。GitHub 的实际启动可能延迟或漏触发，不能保证准点送达，实际执行请查看运行记录。
 本副本已移除上游 7 天停用和签到清日志流程，无需每周签到。GitHub 自身的调度与长期无活动停用规则仍适用。</p>
@@ -144,6 +155,9 @@ Google Trends、GitHub Trending、Hacker News 和 Ars Technica 另外完整展�
 <h2>配置怎么生效</h2><p>配置编辑器用于编辑和导出文件，草稿仅保存在当前浏览器。将导出的配置提交到本仓库后，后台任务才会使用新设置。
 早晚邮件时间由 GitHub 工作流控制；编辑器内的“调度模板”目前未启用，调整它不会自动修改这两个邮件时刻。
 公开编辑器中的配置副本已去除凭据；邮件授权码、收件地址和 API 密钥应保存在 GitHub Secrets。</p>
+<h2>启用 AI 分析</h2><p>在 GitHub Secrets 中配置 AI_API_KEY、AI_MODEL（提供商/模型名），将 AI_ANALYSIS_ENABLED 设为 true；自定义服务另设 AI_API_BASE。下次运行才会调用模型并产生服务商费用。
+AI 分析负责归纳已筛出的新闻，与 AI 智能筛选是独立功能；打开分析不会自动让更多标题命中。若要按语义筛选，需要另将 filter.method 改为 ai 并编辑兴趣描述。</p>
+<p>API Key 仅注入后台运行环境，不要粘贴进此公开仓库或浏览器编辑器。编辑器已移除密钥输入框，公开配置去除密钥，常见接口异常也会脱敏；这不能保证绝对零风险。仓库写权限、依赖与工作流仍需要可信，建议使用独立且有限额的 Key。送往模型的是待分析新闻内容，包含来源提供的标题及摘要。</p>
 <p><a href="https://github.com/Steve-Luo55/my-trendradar/actions">查看实际运行记录</a> ·
 基于 <a href="https://github.com/sansan0/TrendRadar">TrendRadar</a>，遵循 GPL-3.0 许可证。</p></main></body></html>'''
     (output / "sources.html").write_text(with_canonical(page, SITE_URL + "sources.html"))

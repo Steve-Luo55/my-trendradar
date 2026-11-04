@@ -141,6 +141,7 @@ rss:
     - id: "ars-technica"
       name: "Ars Technica"
       url: "https://feeds.arstechnica.com/arstechnica/index"
+      max_age_days: 3                # 保留周末前后的科技报道；其他 RSS 仍为 1 天
 
     - id: "ruanyifeng"
       name: "阮一峰的网络日志"

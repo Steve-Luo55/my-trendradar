@@ -1,8 +1,8 @@
 # 我的 TrendRadar
 
-[English](README-EN.md) · [首页](https://steve-luo55.github.io/my-trendradar/) · [热点报告](https://steve-luo55.github.io/my-trendradar/report/) · [配置编辑器](https://steve-luo55.github.io/my-trendradar/editor/) · [信源说明](https://steve-luo55.github.io/my-trendradar/sources.html) · [运行记录](https://github.com/Steve-Luo55/my-trendradar/actions)
+[English](README-EN.md) · [首页](https://steve-luo55.github.io/my-trendradar/) · [热点报告](https://steve-luo55.github.io/my-trendradar/report/) · [本轮全部抓取](https://steve-luo55.github.io/my-trendradar/all/) · [配置编辑器](https://steve-luo55.github.io/my-trendradar/editor/) · [信源说明](https://steve-luo55.github.io/my-trendradar/sources.html) · [运行记录](https://github.com/Steve-Luo55/my-trendradar/actions)
 
-个人热点阅读与邮件推送服务。网页按计划采集热榜与 RSS；邮件每天北京时间 08:30、20:30 各发送一份当前榜单。
+个人热点阅读与邮件推送服务。网页按计划采集热榜与 RSS；邮件计划为北京时间 08:30、20:30，GitHub 晚启动时会晚发。
 
 ## 当前接入
 
@@ -12,7 +12,7 @@
 
 ## 如何使用
 
-从首页选择热点报告、可视化配置或信源说明。阅读页支持搜索、主题标签和明暗主题切换。条目链接指向原始页面。邮件推送使用 QQ SMTP，凭据保存在 GitHub Actions Secrets。
+从首页选择热点报告、本轮全部抓取、可视化配置或信源说明。本轮全部抓取会显示未命中关键词与超出 RSS 时间窗口的标题，并区分请求失败、返回空列表和配置关闭。阅读页支持搜索、主题标签和明暗主题切换。条目链接指向原始页面。邮件推送使用 QQ SMTP，凭据保存在 GitHub Actions Secrets。
 
 配置编辑器默认展示可视化设置，原始 YAML/TXT 放在可展开的“显示源码”中；加载本部署去除凭据后的配置快照。编辑草稿保存在当前浏览器，导出并提交到仓库后才会改变后台任务；界面语言切换不会切换成另一套采集配置。
 
@@ -22,7 +22,13 @@
 
 ## 数据与功能边界
 
-当前使用关键词筛选；AI 分类、分析和翻译均未启用。关键词命中不等于事实核验。当前榜单仅展示最近一次抓取结果，暂未配置跨次运行的历史数据库或可靠的增量去重。Google Trends 只接入美国近期热搜 RSS，没有接入完整全球趋势或 Explore 历史曲线；也未覆盖 Reddit、X、YouTube、Product Hunt 等全部榜单。
+当前使用关键词筛选；AI 分类、分析和翻译均未启用。关键词命中不等于事实核验。当前榜单仅展示最近一次抓取结果，暂未配置跨次运行的历史数据库或可靠的增量去重。升级后每轮数据库、报告和公开采集清单会保存为 Actions 的 `collection-运行ID-尝试次数` 快照，保留 30 天，可在对应运行页下载；这不等于永久历史库。Google Trends 只接入美国近期热搜 RSS，没有接入完整全球趋势或 Explore 历史曲线；也未覆盖 Reddit、X、YouTube、Product Hunt 等全部榜单。
+
+## 启用 AI
+
+在 GitHub Actions Secrets 中新增 `AI_API_KEY`、`AI_MODEL`（格式：提供商/模型名）和 `AI_ANALYSIS_ENABLED=true`；自定义接口另设 `AI_API_BASE`。下次运行才会调用模型并计费。Key 不要粘贴进公开配置或浏览器编辑器。AI 分析只归纳已筛选内容，不会自动提高关键词命中；语义筛选需另设置 `filter.method=ai` 和兴趣描述。
+
+Secrets 仅注入后台，不随网页发布；第三方依赖、仓库写权限和错误日志仍有风险，建议使用独立限额 Key。
 
 ## 配置与维护
 

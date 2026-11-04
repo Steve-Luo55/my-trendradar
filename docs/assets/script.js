@@ -996,7 +996,7 @@ function renderControls(mod) {
             break;
         case "ai":
             html = createInputControl(mod.key, "model", t('ctrl.modelName'));
-            html += createInputControl(mod.key, "api_key", t('ctrl.apiKey'), "password");
+            html += `<p class="text-sm text-gray-600 p-3 bg-blue-50 rounded">API Key 请只保存在 <a class="underline text-blue-700" href="https://github.com/Steve-Luo55/my-trendradar/settings/secrets/actions" target="_blank" rel="noopener">GitHub Secrets</a> 的 AI_API_KEY 中。此编辑器不提供密钥输入框；不要把密钥粘贴进源码或导出的配置。</p>`;
             html += createInputControl(mod.key, "api_base", t('ctrl.apiBase'));
             html += createNumberControl(mod.key, "timeout", t('ctrl.timeout'));
             html += createNumberControl(mod.key, "temperature", t('ctrl.temperature'));

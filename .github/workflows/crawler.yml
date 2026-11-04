@@ -96,6 +96,19 @@ jobs:
       - name: Prepare GitHub Pages report
         run: uv run python scripts/prepare_pages.py
 
+      - name: Save collection snapshot for 30 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: collection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            output/news/*.db
+            output/rss/*.db
+            output/index.html
+            pages_dist/collection.json
+          retention-days: 30
+          if-no-files-found: warn
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

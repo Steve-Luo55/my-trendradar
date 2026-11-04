@@ -101,7 +101,19 @@ class AIClient:
                 params[key] = value
 
         # 调用 LiteLLM
-        response = completion(**params)
+        try:
+            response = completion(**params)
+        except Exception as error:
+            # Provider errors can echo request credentials into public reports.
+            message = str(error)
+            if self.api_key:
+                message = message.replace(self.api_key, "[REDACTED]")
+            headers = params.get("extra_headers") or {}
+            headers = headers if isinstance(headers, dict) else {}
+            for name, value in headers.items():
+                if any(word in name.lower() for word in ("key", "token", "authorization")) and value:
+                    message = message.replace(str(value), "[REDACTED]")
+            raise RuntimeError(f"{type(error).__name__}: {message}") from None
 
         # 提取响应内容
         # 某些模型/提供商返回 list（内容块）而非 str，统一转为 str

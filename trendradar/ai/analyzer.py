@@ -127,13 +127,11 @@ class AIAnalyzer:
         
         # 打印配置信息方便调试
         model = self.ai_config.get("MODEL", "unknown")
-        api_key = self.client.api_key or ""
         api_base = self.ai_config.get("API_BASE", "")
-        masked_key = f"{api_key[:5]}******" if len(api_key) >= 5 else "******"
         model_display = model.replace("/", "/\u200b") if model else "unknown"
 
         print(f"[AI] 模型: {model_display}")
-        print(f"[AI] Key : {masked_key}")
+        print(f"[AI] API Key: {'已配置' if self.client.api_key else '未配置'}")
 
         if api_base:
             print(f"[AI] 接口: 存在自定义 API 端点")

@@ -230,11 +230,13 @@
 [AI 相关]
 /(?<![a-zA-Z])ai(?![a-zA-Z])/
 人工智能
+/\bLLMs?\b|\blarge language models?\b|\bmachine learning\b|\bgenerative AI\b|\binference\b|\bneural networks?\b/
 
 [芯片]
 芯片
 光刻机
 半导体
+/\bsemiconductors?\b|\bGPUs?\b|\bCPUs?\b|\bchips?\b/
 
 /水电|雅鲁藏布江/ => 水电
 /光伏|太阳能/ => 光伏
@@ -244,15 +246,24 @@
 /自动驾驶|无人驾驶|智驾/ => 自动驾驶
 
 机器人
+/\brobots?\b|\brobotics\b/
 /机械狗|四足/ => 机器狗
 具身智能
 
 /月球|登月|火星|宇宙|飞船|航天|空间站|卫星/ => 航天
+/\bNASA\b|\bSpaceX\b|\brockets?\b|\bspacecraft\b|\bsatellites?\b|\bMars\b/ => 航天科技
 
 # 前沿科技
 量子
 脑机
 基因
+/\bquantum\b|\bCRISPR\b|\bgenomics?\b|\bbrain.computer\b/ => 前沿科技
+
+[软件与开发]
+/\bLinux\b|\bPostgreSQL\b|\bPython\b|\bRust\b|\bJavaScript\b|\bTypeScript\b|\bC\+\+|\bopen.source\b|\bsystemd\b/
+
+[网络安全]
+/\bcybersecurity\b|\bvulnerabilit(?:y|ies)\b|\bmalware\b|\bransomware\b|\bbootkits?\b|\bbotnets?\b|\bUEFI\b/
 
 # 产业政策
 生产力
