@@ -10,9 +10,9 @@ import shutil
 import yaml
 
 if __package__:
-    from .collection_pages import publish_collection
+    from .collection_pages import archive_collection, publish_collection
 else:
-    from collection_pages import publish_collection
+    from collection_pages import archive_collection, publish_collection
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_URL = "https://steve-luo55.github.io/my-trendradar/"
@@ -104,7 +104,8 @@ def prepare_pages(output=None):
     (output / "report").mkdir()
     (output / "report/index.html").write_text(with_canonical(html, SITE_URL + "report/"))
     (output / "index.html").write_text(home_page(report.read_text(), config))
-    publish_collection(ROOT, output, config, navigation("../"), lambda body: with_canonical(body, SITE_URL + "all/"))
+    collection = publish_collection(ROOT, output, config, navigation("../"), lambda body: with_canonical(body, SITE_URL + "all/"))
+    archive_collection(ROOT, output, collection)
     (output / ".nojekyll").touch()
 
     editor = output / "editor"

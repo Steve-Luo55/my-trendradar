@@ -101,11 +101,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: collection-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            output/news/*.db
-            output/rss/*.db
-            output/index.html
-            pages_dist/collection.json
+          path: snapshot_dist
           retention-days: 30
           if-no-files-found: warn
 

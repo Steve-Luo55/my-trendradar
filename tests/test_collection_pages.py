@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import json
 import unittest
 
-from scripts.collection_pages import publish_collection
+from scripts.collection_pages import archive_collection, publish_collection
 from trendradar.storage.base import RSSData, RSSItem
 from trendradar.storage.local import LocalStorageBackend
 
@@ -21,7 +21,7 @@ class CollectionPagesTests(unittest.TestCase):
             output.mkdir()
             backend = LocalStorageBackend(str(root / 'output'))
             try:
-                backend.save_rss_data(RSSData(date='2026-11-04', crawl_time='12:00', items={}, id_to_name={'down': 'Unavailable feed'}, failed_ids=['down']))
+                backend.save_rss_data(RSSData(date=datetime.now(timezone.utc).strftime('%Y-%m-%d'), crawl_time='12:00', items={}, id_to_name={'down': 'Unavailable feed'}, failed_ids=['down']))
             finally:
                 backend.cleanup()
             data = publish_collection(root, output, {'rss': {'feeds': [{'id': 'down', 'name': 'Unavailable feed'}]}}, '', lambda body: body)
@@ -60,6 +60,12 @@ class CollectionPagesTests(unittest.TestCase):
             self.assertFalse(list(output.rglob('*.db')))
             serialized = json.loads((output / 'collection.json').read_text())
             self.assertNotIn('summary', serialized['sources'][0]['items'][0])
+            (root / 'output/news').mkdir()
+            (root / 'output/news/2025-01-01.db').write_text('upstream-example')
+            (root / 'output/private.env').write_text('secret')
+            (root / 'output/index.html').write_text('<html>report</html>')
+            archive = archive_collection(root, output, data)
+            self.assertEqual({path.relative_to(archive).as_posix() for path in archive.rglob('*') if path.is_file()}, {f'rss/{now.strftime("%Y-%m-%d")}.db', 'report.html', 'collection.json'})
 
 
 if __name__ == '__main__':

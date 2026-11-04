@@ -1,11 +1,13 @@
 """Public title/link projection of the latest collection, before keyword filtering."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 import json
 import os
 import sqlite3
+import shutil
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from trendradar.core.frequency import load_frequency_words, matches_word_groups
 from trendradar.utils.time import is_within_days
@@ -14,9 +16,12 @@ from trendradar.utils.time import is_within_days
 def collection_data(root, config):
     groups, filters, global_filters = load_frequency_words(str(root / 'config/frequency_words.txt'))
     sources = []
+    today = datetime.now(ZoneInfo(config.get('app', {}).get('timezone', 'Asia/Shanghai'))).date()
+    # A run may cross midnight. Older tracked upstream demo DBs are not this run.
+    earliest = (today - timedelta(days=1)).isoformat()
     for kind, cfg, section in [('hotlist', config.get('platforms', {}), 'news'), ('rss', config.get('rss', {}), 'rss')]:
         source_key = 'platform_id' if section == 'news' else 'feed_id'
-        files = sorted((root / 'output' / section).glob('*.db'))
+        files = sorted(path for path in (root / 'output' / section).glob('*.db') if earliest <= path.stem <= today.isoformat())
         statuses, rows, collected_at = {}, [], ''
         if files:
             database = sqlite3.connect(f'file:{files[-1]}?mode=ro', uri=True)
@@ -44,7 +49,7 @@ def collection_data(root, config):
             except (TypeError, ValueError):
                 max_age = 3
             items = []
-            for row in rows:
+            for row in rows if enabled else []:
                 if row[source_key] != source['id']:
                     continue
                 published = row['published_at'] if section == 'rss' else ''
@@ -67,6 +72,26 @@ def collection_data(root, config):
     return {'schema_version': 1, 'run_id': os.getenv('GITHUB_RUN_ID', ''),
             'generated_at_utc': datetime.now(timezone.utc).isoformat(),
             'filter_method': config.get('filter', {}).get('method', 'keyword'), 'sources': sources}
+
+
+def archive_collection(root, output, data):
+    """Stage only this collection's databases and explicitly selected reports."""
+    destination = root / 'snapshot_dist'
+    if destination.exists():
+        shutil.rmtree(destination)
+    destination.mkdir()
+    dates = {(source['type'], source['collected_at'][:10]) for source in data['sources'] if source['collected_at'] and source['status'] != 'disabled'}
+    for kind, date in dates:
+        folder = 'news' if kind == 'hotlist' else 'rss'
+        source = root / 'output' / folder / f'{date}.db'
+        if source.is_file():
+            target = destination / folder / source.name
+            target.parent.mkdir(exist_ok=True)
+            shutil.copyfile(source, target)
+    for source, name in [(root / 'output/index.html', 'report.html'), (output / 'collection.json', 'collection.json')]:
+        if source.is_file():
+            shutil.copyfile(source, destination / name)
+    return destination
 
 
 def publish_collection(root, output, config, navigation, canonical):
