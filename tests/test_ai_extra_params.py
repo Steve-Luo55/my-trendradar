@@ -62,6 +62,13 @@ class AIExtraParamsTests(unittest.TestCase):
             with self.subTest(overrides=overrides):
                 self.assertEqual(self.chat_params(overrides), self.expected)
 
+    def test_empty_or_truncated_response_is_an_error(self):
+        for content, finish in [('', 'stop'), (None, 'stop'), ('[]', 'length')]:
+            with self.subTest(content=content, finish=finish):
+                self.completion.return_value = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content), finish_reason=finish)])
+                with self.assertRaises(RuntimeError):
+                    AIClient(self.config).chat(self.messages)
+
     def test_provider_exception_does_not_expose_credentials(self):
         self.completion.side_effect = ValueError('Rejected test-api-key and Bearer header-secret')
         client = AIClient({**self.config, 'EXTRA_PARAMS': {'extra_headers': {'Authorization': 'Bearer header-secret'}}})

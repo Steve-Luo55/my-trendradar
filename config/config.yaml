@@ -203,7 +203,7 @@ filter:
 # 4.6 AI 智能筛选配置（仅 filter.method=ai 时生效）
 # ===============================================================
 ai_filter:
-  batch_size: 200                         # 每批发送给 AI 的标题数，超过此数量自动分批
+  batch_size: 100                         # 缩小分类批次，减少 JSON 输出被截断的风险
   batch_interval: 2                       # 分批间隔（秒），避免触发 API 限流，0=不等待
 
   min_score: 0.6                          # 保留较相关的科技与美国趋势，减少过度过滤
@@ -415,6 +415,10 @@ ai:
 
   # 额外参数（一般无需修改，删掉 # 号即可启用）
   # 会原样透传给 LiteLLM，可用于补充请求参数或自定义请求头
+  extra_params:
+    extra_body:
+      thinking:
+        type: "disabled"             # DeepSeek Flash：分类与摘要不启用深度思考
   # extra_params:
   #   top_p: 1.0
   #   presence_penalty: 0.0

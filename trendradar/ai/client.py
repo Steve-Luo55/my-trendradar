@@ -117,13 +117,18 @@ class AIClient:
 
         # 提取响应内容
         # 某些模型/提供商返回 list（内容块）而非 str，统一转为 str
-        content = response.choices[0].message.content
+        choice = response.choices[0]
+        if getattr(choice, "finish_reason", None) == "length":
+            raise RuntimeError("模型输出达到长度上限，回答可能被截断；不能作为完整分类结果使用")
+        content = choice.message.content
         if isinstance(content, list):
             content = "\n".join(
                 item.get("text", str(item)) if isinstance(item, dict) else str(item)
                 for item in content
             )
-        return content or ""
+        if not content or not content.strip():
+            raise RuntimeError("模型未返回有效回答；不能将空响应当作无匹配新闻")
+        return content
 
     def validate_config(self) -> tuple[bool, str]:
         """
