@@ -79,7 +79,7 @@ a{color:inherit}header,main,footer{max-width:1120px;margin:auto;padding:0 28px}h
 <div class="status">'''
     html += f'<span>报告生成 <strong>{generated}</strong>（北京时间）</span><span>已配置 <strong>{platforms} 个热榜 · {feeds} 个 RSS</strong></span><span>邮件计划 <strong>08:30 / 20:30</strong></span>'
     html += '''</div><p><a href="all/">查看本轮全部抓取（含未命中条目） →</a></p></section><section class="cards" aria-label="选择页面">
-<a class="card primary" href="report/"><span class="card-number">01 / READER</span><h2>阅读热点报告</h2><p>查看关键词热点，以及 Google Trends 美国、GitHub Trending 和科技订阅。保留官方报告的搜索、主题与导出功能。</p><span class="card-action">进入阅读页 →</span></a>
+<a class="card primary" href="report/"><span class="card-number">01 / READER</span><h2>阅读热点报告</h2><p>查看按关注方向筛选的热点，以及 Google Trends 美国、GitHub Trending 和科技订阅。保留官方报告的搜索、主题与导出功能。</p><span class="card-action">进入阅读页 →</span></a>
 <a class="card" href="editor/"><span class="card-number">02 / SETTINGS</span><h2>可视化配置</h2><p>调整订阅源、关键词和展示方式。默认显示可视化设置，原始配置文件需要时再打开。</p><span class="card-action">打开配置工具 →</span></a>
 <a class="card" href="sources.html"><span class="card-number">03 / COVERAGE</span><h2>了解信源与更新</h2><p>查看接入了什么、尚未覆盖什么，以及采集、邮件和数据保存的实际边界。</p><span class="card-action">查看覆盖说明 →</span></a>
 </section><section class="note"><strong>使用提示</strong>　邮件计划为北京时间早晚各一次，网页另有定时采集；GitHub 的实际触发可能延迟。配置工具中的修改需导出并提交到仓库后生效，邮件凭据仍由 GitHub Secrets 管理。</section></main>
@@ -99,7 +99,7 @@ def prepare_pages(output=None):
     output.mkdir(parents=True)
     config = yaml.safe_load((ROOT / "config/config.yaml").read_text())
     html = report.read_text().replace("</head>", STYLE + "</head>", 1)
-    note = '<p class="collection-note">“命中”统计符合标题关键词及时间规则的条目，不是来源抓取成功率。<a href="../all/">查看本轮全部抓取、未命中条目和来源状态 →</a></p>'
+    note = '<p class="collection-note">“命中”统计符合当前筛选策略及时间规则的条目，不是来源抓取成功率。<a href="../all/">查看本轮全部抓取、未命中条目和来源状态 →</a></p>'
     html = html.replace("<body>", "<body>" + navigation("../") + note, 1)
     (output / "report").mkdir()
     (output / "report/index.html").write_text(with_canonical(html, SITE_URL + "report/"))
@@ -146,7 +146,7 @@ Google Trends 美国使用 Google 官方 Trending Now RSS，它是美国地区�
 热搜词链接打开该词的 Google Trends 查询页；本站没有抓取或保存该查询页的历史数据。
 Hacker News 通过 hnrss.org 订阅获取，Ars Technica 使用媒体自有 RSS。雅虎财经默认 RSS 地址因返回 404 已关闭，阮一峰博客保持关闭。</p>
 <h2>筛选与保存</h2><p>热点报告使用当前配置的筛选策略。AI mode 按兴趣描述分类；关键词模式按中英文标题规则匹配。RSS 默认只展示 1 天内条目；Ars Technica 单独放宽为 3 天，避免周末更新较少时出现空白。
-Google Trends、GitHub Trending、Hacker News 和 Ars Technica 另外完整展示各源最多 20 条，不受关键词过滤；部分条目可能同时出现在关键词区域。
+Google Trends、GitHub Trending、Hacker News 和 Ars Technica 另外完整展示各源最多 20 条，不受主题筛选；部分条目可能同时出现在筛选主题区域。
 AI mode 同时启用语义筛选和中文分析，标题翻译保持关闭；关键词匹配保留作为失败回退与原始采集页的规则对照。每轮调用模型会消耗服务商额度，当前没有跨轮模型结果缓存。
 <a href="all/">本轮全部抓取</a>可以按来源查看未命中与超出时间窗口的标题。热榜和 RSS 只读取来源当前返回的条目，没有抓取完整文章或遍历历史。
 每轮使用临时数据库，当前站点没有跨次运行的历史记录或可靠的增量去重；自本次升级起，每轮数据库及报告另存为 Actions 的 collection 快照，保留 30 天。旧轮次的数据库未归档，无法追溯补回。</p>
