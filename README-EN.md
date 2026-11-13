@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Home](https://steve-luo55.github.io/my-trendradar/) · [Latest report](https://steve-luo55.github.io/my-trendradar/report/) · [All collected titles](https://steve-luo55.github.io/my-trendradar/all/) · [Visual editor](https://steve-luo55.github.io/my-trendradar/editor/) · [Sources](https://steve-luo55.github.io/my-trendradar/sources.html) · [Run history](https://github.com/Steve-Luo55/my-trendradar/actions)
 
-A personal trending-news reader with email notifications. The hourly job collects configured charts and RSS feeds, filters titles by keywords, publishes the latest HTML report. Email editions are scheduled for 08:30 and 20:30 Asia/Shanghai; ordinary website refreshes do not send mail.
+A personal trending-news reader with email notifications. The hourly job collects configured charts and RSS feeds, classifies titles by configured interests, publishes the latest HTML report. Email editions are scheduled for 08:30 and 20:30 Asia/Shanghai; ordinary website refreshes do not send mail.
 
 ## Sources
 
@@ -20,7 +20,7 @@ This copy removes the upstream seven-day check-in cutoff. Weekly check-ins and r
 
 ## Limits and configuration
 
-AI filtering, analysis, and translation are disabled. Keyword matches are not fact checks. Google Trends coverage is limited to U.S. recent searches, without global coverage or historical Explore data. Other major platforms such as Reddit, X, YouTube, and Product Hunt are not included. Each run uses a temporary database; the site shows the current snapshot, without a persistent history database or reliable cross-run deduplication. New runs also archive the raw databases, report, and public collection manifest as downloadable Actions artifacts for 30 days. The all-titles page distinguishes failed requests, disabled sources, keyword misses, and older feed items.
+AI semantic filtering and Chinese analysis are enabled for U.S. trends and global technology. Title translation remains disabled. Classification is not fact checking; failed API calls may fall back to keyword rules. Google Trends coverage is limited to U.S. recent searches, without global coverage or historical Explore data. Other major platforms such as Reddit, X, YouTube, and Product Hunt are not included. Each run uses a temporary database; the site shows the current snapshot, without a persistent history database or reliable cross-run deduplication. New runs also archive the raw databases, report, and public collection manifest as downloadable Actions artifacts for 30 days. The all-titles page distinguishes failed requests, disabled sources, keyword misses, and older feed items.
 
 - [Deployment and email settings](docs/MY_DEPLOYMENT.md)
 - [Source configuration](config/config.yaml)
@@ -31,4 +31,4 @@ AI filtering, analysis, and translation are disabled. Keyword matches are not fa
 
 Based on [sansan0/TrendRadar](https://github.com/sansan0/TrendRadar) v6.11.0, with upstream copyright notices and the [GPL-3.0 license](LICENSE) retained. Aggregated chart data comes from [NewsNow](https://github.com/ourongxing/newsnow). Sponsor banners, referral links, and promotional QR codes have been removed from this copy.
 
-To enable analysis, add `AI_API_KEY`, `AI_MODEL` (provider/model), and `AI_ANALYSIS_ENABLED=true` in GitHub Actions Secrets. Add `AI_API_BASE` for a custom endpoint. Never paste keys into the public repository or browser editor. Analysis summarizes collected input; semantic filtering is a separate feature. Provider calls incur usage charges.
+To enable analysis, add `AI_API_KEY`, `AI_MODEL` (provider/model), and `AI_ANALYSIS_ENABLED=true` in GitHub Actions Secrets. Add `AI_API_BASE` for a custom endpoint. Never paste keys into the public repository or browser editor. This deployment enables both semantic filtering and analysis, with interests in config/ai_interests.txt. It uses deepseek/deepseek-flash unless AI_MODEL overrides it. Each collection consumes provider quota; model results are not cached across runs.

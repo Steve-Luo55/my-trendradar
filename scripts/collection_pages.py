@@ -103,7 +103,7 @@ def publish_collection(root, output, config, navigation, canonical):
     body += navigation + '<main><h1>本轮全部抓取</h1><p>这里展示抓取到的标题与原始链接，不要求命中关键词，也不隐藏超出 RSS 时间窗口的条目。正文仍需到原站阅读。</p>'
     body += '<p class="note">“抓取成功”说明来源返回了数据；“命中关键词”说明标题符合当前规则。两者不是同一件事。关键词按标题匹配；AI 分析不会自动扩大抓取范围。</p>'
     if data['filter_method'] != 'keyword':
-        body += '<p>报告当前使用 AI 筛选；此页的关键词标签仅供规则对照，不代表 AI 分类结果。</p>'
+        body += '<p class="note">已配置 AI mode：请到<a href="../report/">热点报告查看 AI 分类与中文分析</a>。此页保留全部原始标题；下方的关键词标签仅供规则对照，不代表 AI 分类结果。</p>'
     body += '<div class="controls"><label>搜索标题<input id="query" type="search" placeholder="输入关键词" autocomplete="off"></label><label>选择来源<select id="source"><option value="">所有来源</option>'
     body += ''.join(f'<option value="{escape(s["id"], quote=True)}">{escape(s["name"])}</option>' for s in data['sources'])
     body += '</select></label><label>查看状态<select id="state"><option value="">全部条目</option><option value="matched">命中关键词</option><option value="unmatched">未命中关键词</option><option value="expired">超出 RSS 时间窗口</option></select></label></div><p id="result-count" role="status" aria-live="polite"></p>'

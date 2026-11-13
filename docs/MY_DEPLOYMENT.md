@@ -17,7 +17,7 @@ GitHub 定时任务可能延迟。每次成功抓取后更新 GitHub Pages，电
 官方默认雅虎财经 RSS 地址返回 404，已停用；阮一峰 RSS 沿用默认停用设置。
 修改 `config/frequency_words.txt` 和 `config/config.yaml` 即可调整。
 
-当前使用关键词筛选，AI 分析和 AI 翻译关闭，无需大模型 API 密钥。
+当前启用 AI 语义筛选与中文分析，使用已配置的 GitHub Secrets。标题翻译关闭。关注范围为美国趋势与全球科技；AI 相关度阈值 0.6，分析最多纳入 80 条筛选热点（独立展示区另计）。
 网页发布当次报告和只包含标题、链接、时间与筛选状态的公开清单，不发布原始数据库或密钥。
 当前存储后端为 `local`，每次任务使用临时数据库，网页展示当前榜单，
 不提供跨次运行的历史数据库或可靠的增量去重。自本次升级起，每次执行将 SQLite 数据库、原报告及 collection.json 上传为独立的 Actions artifact，命名 `collection-运行ID-尝试次数`，保留 30 天。到对应运行页底部的 Artifacts 下载，需要登录 GitHub。快照沿用仓库的读取权限；本仓库公开，不能把它当私密备份。未归档的旧数据库无法补回。
@@ -73,8 +73,8 @@ GitHub 自身仍可能在公开仓库连续 60 天无活动时停用定时工作
 
 ## AI 分析与 Key
 
-在仓库 Secrets 配置 `AI_API_KEY`、`AI_MODEL` 和 `AI_ANALYSIS_ENABLED=true`。自定义接口另配 `AI_API_BASE`。默认不开启；设置后下次运行会产生模型费用。不要在可视化编辑器、源码或导出的 YAML 中填写 Key。
+在仓库 Secrets 配置 `AI_API_KEY`、`AI_MODEL` 和 `AI_ANALYSIS_ENABLED=true`。自定义接口另配 `AI_API_BASE`。本部署已启用；每轮会产生模型调用。模型名使用 `deepseek/deepseek-flash`，`AI_MODEL` Secret 优先。不要在可视化编辑器、源码或导出的 YAML 中填写 Key。
 
-分析会归纳传入标题和摘要；不会增加采集范围，也不会自动代替关键词筛选。若要语义筛选，需将 `filter.method` 改为 `ai`，再编辑 `config/ai_interests.txt`。公网静态编辑器无法替你安全保存服务端密钥。
+分析会归纳传入标题和摘要；不会增加采集范围，也不会自动代替关键词筛选。本部署已经将 `filter.method` 改为 `ai`，兴趣描述位于 `config/ai_interests.txt`。由于数据库按轮临时创建，AI 标签与分类缓存不跨轮复用。公网静态编辑器无法替你安全保存服务端密钥。
 
 本副本移除了日志中的 Key 前缀，常见接口异常会在上报前脱敏，公开配置同时移除 Key 和自定义鉴权请求头。这些措施不能消除被恶意工作流、依赖或仓库写权限读取的风险，建议专用、限额和可撤销的 Key。

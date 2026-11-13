@@ -22,11 +22,11 @@
 
 ## 数据与功能边界
 
-当前使用关键词筛选；AI 分类、分析和翻译均未启用。关键词命中不等于事实核验。当前榜单仅展示最近一次抓取结果，暂未配置跨次运行的历史数据库或可靠的增量去重。升级后每轮数据库、报告和公开采集清单会保存为 Actions 的 `collection-运行ID-尝试次数` 快照，保留 30 天，可在对应运行页下载；这不等于永久历史库。Google Trends 只接入美国近期热搜 RSS，没有接入完整全球趋势或 Explore 历史曲线；也未覆盖 Reddit、X、YouTube、Product Hunt 等全部榜单。
+当前使用 AI 语义筛选与中文热点分析，关注美国趋势和全球科技；标题翻译关闭。AI 分类不等于事实核验，API 异常时可能回退关键词筛选。当前榜单仅展示最近一次抓取结果，暂未配置跨次运行的历史数据库或可靠的增量去重。升级后每轮数据库、报告和公开采集清单会保存为 Actions 的 `collection-运行ID-尝试次数` 快照，保留 30 天，可在对应运行页下载；这不等于永久历史库。Google Trends 只接入美国近期热搜 RSS，没有接入完整全球趋势或 Explore 历史曲线；也未覆盖 Reddit、X、YouTube、Product Hunt 等全部榜单。
 
 ## 启用 AI
 
-在 GitHub Actions Secrets 中新增 `AI_API_KEY`、`AI_MODEL`（格式：提供商/模型名）和 `AI_ANALYSIS_ENABLED=true`；自定义接口另设 `AI_API_BASE`。下次运行才会调用模型并计费。Key 不要粘贴进公开配置或浏览器编辑器。AI 分析只归纳已筛选内容，不会自动提高关键词命中；语义筛选需另设置 `filter.method=ai` 和兴趣描述。
+在 GitHub Actions Secrets 中新增 `AI_API_KEY`、`AI_MODEL`（格式：提供商/模型名）和 `AI_ANALYSIS_ENABLED=true`；自定义接口另设 `AI_API_BASE`。下次运行才会调用模型并计费。Key 不要粘贴进公开配置或浏览器编辑器。本部署已设置 `filter.method=ai` 并调整 `config/ai_interests.txt`，同时启用语义筛选与分析。模型使用 `deepseek/deepseek-flash`，Secret `AI_MODEL` 优先。每轮会消耗模型额度；当前没有跨轮模型缓存。分析最多输入 80 条筛选热点，独立展示区另计。
 
 Secrets 仅注入后台，不随网页发布；第三方依赖、仓库写权限和错误日志仍有风险，建议使用独立限额 Key。
 

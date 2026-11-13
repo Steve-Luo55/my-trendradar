@@ -138,14 +138,16 @@ th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left;overflow
     page += navigation() + f'''<main><h1>信源与更新说明</h1>
 <p>当前启用 {platform_count} 个平台热榜和 {feed_count} 个 RSS 源。下表是采集配置；每轮实际成功情况以热点报告和运行日志为准。</p>
 <div class="table-wrap"><table><thead><tr><th>来源</th><th>类型</th><th>获取渠道</th><th>配置状态</th></tr></thead><tbody>'''
-    page += "".join(rows) + '''</tbody></table></div>
+    filter_label = "AI 语义筛选（依据美国趋势与全球科技兴趣描述）" if config.get("filter", {}).get("method") == "ai" else "标题关键词筛选"
+    analysis_label = escape(unescape(dict(re.findall(r'<span class="info-label">([^<]+)</span>\s*<span class="info-value">([^<]*)</span>', report.read_text())).get("AI 分析", "见热点报告")))
+    page += "".join(rows) + f'</tbody></table></div><p>当前配置：{filter_label}。本轮 AI 分析：{analysis_label}。AI 分类和分析不代表事实核验；调用失败时的实际处理以报告及运行记录为准。</p>' + '''
 <h2>收集到什么</h2><p>热榜通过 NewsNow 获取标题、排名及原始链接，部分返回数据可能来自上游缓存；没有抓取各平台文章全文。
 Google Trends 美国使用 Google 官方 Trending Now RSS，它是美国地区的近期热搜，不是全球总榜，也不包含完整的关键词历史曲线。
 热搜词链接打开该词的 Google Trends 查询页；本站没有抓取或保存该查询页的历史数据。
 Hacker News 通过 hnrss.org 订阅获取，Ars Technica 使用媒体自有 RSS。雅虎财经默认 RSS 地址因返回 404 已关闭，阮一峰博客保持关闭。</p>
-<h2>筛选与保存</h2><p>关键词区域按标题匹配，规则包含中英文科技词。RSS 默认只展示 1 天内条目；Ars Technica 单独放宽为 3 天，避免周末更新较少时出现空白。
+<h2>筛选与保存</h2><p>热点报告使用当前配置的筛选策略。AI mode 按兴趣描述分类；关键词模式按中英文标题规则匹配。RSS 默认只展示 1 天内条目；Ars Technica 单独放宽为 3 天，避免周末更新较少时出现空白。
 Google Trends、GitHub Trending、Hacker News 和 Ars Technica 另外完整展示各源最多 20 条，不受关键词过滤；部分条目可能同时出现在关键词区域。
-当前没有开启 AI 筛选、翻译或分析，关键词命中不代表内容经过事实核验。
+AI mode 同时启用语义筛选和中文分析，标题翻译保持关闭；关键词匹配保留作为失败回退与原始采集页的规则对照。每轮调用模型会消耗服务商额度，当前没有跨轮模型结果缓存。
 <a href="all/">本轮全部抓取</a>可以按来源查看未命中与超出时间窗口的标题。热榜和 RSS 只读取来源当前返回的条目，没有抓取完整文章或遍历历史。
 每轮使用临时数据库，当前站点没有跨次运行的历史记录或可靠的增量去重；自本次升级起，每轮数据库及报告另存为 Actions 的 collection 快照，保留 30 天。旧轮次的数据库未归档，无法追溯补回。</p>
 <h2>什么时候更新与发邮件</h2><p>网页计划每小时第 37 分钟抓取更新。邮件另设每天北京时间 08:30、20:30 两次，普通网页更新不发邮件。
@@ -157,7 +159,7 @@ Google Trends、GitHub Trending、Hacker News 和 Ars Technica 另外完整展�
 早晚邮件时间由 GitHub 工作流控制；编辑器内的“调度模板”目前未启用，调整它不会自动修改这两个邮件时刻。
 公开编辑器中的配置副本已去除凭据；邮件授权码、收件地址和 API 密钥应保存在 GitHub Secrets。</p>
 <h2>启用 AI 分析</h2><p>在 GitHub Secrets 中配置 AI_API_KEY、AI_MODEL（提供商/模型名），将 AI_ANALYSIS_ENABLED 设为 true；自定义服务另设 AI_API_BASE。下次运行才会调用模型并产生服务商费用。
-AI 分析负责归纳已筛出的新闻，与 AI 智能筛选是独立功能；打开分析不会自动让更多标题命中。若要按语义筛选，需要另将 filter.method 改为 ai 并编辑兴趣描述。</p>
+AI 分析负责归纳已筛出的新闻，与 AI 智能筛选是独立功能。本部署已将 filter.method 设为 ai，兴趣描述位于 config/ai_interests.txt；分析最多纳入 80 条筛选热点，独立展示区另计。</p>
 <p>API Key 仅注入后台运行环境，不要粘贴进此公开仓库或浏览器编辑器。编辑器已移除密钥输入框，公开配置去除密钥，常见接口异常也会脱敏；这不能保证绝对零风险。仓库写权限、依赖与工作流仍需要可信，建议使用独立且有限额的 Key。送往模型的是待分析新闻内容，包含来源提供的标题及摘要。</p>
 <p><a href="https://github.com/Steve-Luo55/my-trendradar/actions">查看实际运行记录</a> ·
 基于 <a href="https://github.com/sansan0/TrendRadar">TrendRadar</a>，遵循 GPL-3.0 许可证。</p></main></body></html>'''
