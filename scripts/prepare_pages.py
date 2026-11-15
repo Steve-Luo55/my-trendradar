@@ -138,7 +138,7 @@ th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left;overflow
     page += navigation() + f'''<main><h1>信源与更新说明</h1>
 <p>当前启用 {platform_count} 个平台热榜和 {feed_count} 个 RSS 源。下表是采集配置；每轮实际成功情况以热点报告和运行日志为准。</p>
 <div class="table-wrap"><table><thead><tr><th>来源</th><th>类型</th><th>获取渠道</th><th>配置状态</th></tr></thead><tbody>'''
-    filter_label = "AI 语义筛选（依据美国趋势与全球科技兴趣描述）" if config.get("filter", {}).get("method") == "ai" else "标题关键词筛选"
+    filter_label = "AI 语义筛选（依据美国趋势、全球科技与重要经济金融兴趣描述）" if config.get("filter", {}).get("method") == "ai" else "标题关键词筛选"
     analysis_label = escape(unescape(dict(re.findall(r'<span class="info-label">([^<]+)</span>\s*<span class="info-value">([^<]*)</span>', report.read_text())).get("AI 分析", "见热点报告")))
     page += "".join(rows) + f'</tbody></table></div><p>当前配置：{filter_label}。本轮 AI 分析：{analysis_label}。AI 分类和分析不代表事实核验；调用失败时的实际处理以报告及运行记录为准。</p>' + '''
 <h2>收集到什么</h2><p>热榜通过 NewsNow 获取标题、排名及原始链接，部分返回数据可能来自上游缓存；没有抓取各平台文章全文。

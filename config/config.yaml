@@ -206,7 +206,7 @@ ai_filter:
   batch_size: 100                         # 缩小分类批次，减少 JSON 输出被截断的风险
   batch_interval: 2                       # 分批间隔（秒），避免触发 API 限流，0=不等待
 
-  min_score: 0.6                          # 保留较相关的科技与美国趋势，减少过度过滤
+  min_score: 0.6                          # 保留较相关的关注主题，减少过度过滤
                                           # 推荐 0.5~0.7 起步，0=不过滤
 
   # 兴趣描述文件（默认 config/ai_interests.txt，无需配置）
