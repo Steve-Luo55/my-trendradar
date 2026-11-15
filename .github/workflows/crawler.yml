@@ -4,8 +4,8 @@ on:
   schedule:
     # Hourly personal news report; no project-specific trial expiration.
     - cron: "37 * * * *"
-    # Email editions: 08:30 and 20:30 in Asia/Shanghai (UTC+8).
-    - cron: "30 0,12 * * *"
+    # Daily email edition: 12:00 in Asia/Shanghai (UTC+8).
+    - cron: "0 4 * * *"
 
   workflow_dispatch:
     inputs:
@@ -59,7 +59,7 @@ jobs:
       - name: Run crawler
         if: success()
         env:
-          NOTIFICATION_ENABLED: ${{ (github.event_name == 'schedule' && github.event.schedule == '30 0,12 * * *') || (github.event_name == 'workflow_dispatch' && inputs.send_email) }}
+          NOTIFICATION_ENABLED: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 4 * * *') || (github.event_name == 'workflow_dispatch' && inputs.send_email) }}
           FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

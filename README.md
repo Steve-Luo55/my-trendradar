@@ -2,7 +2,7 @@
 
 [English](README-EN.md) · [首页](https://steve-luo55.github.io/my-trendradar/) · [热点报告](https://steve-luo55.github.io/my-trendradar/report/) · [本轮全部抓取](https://steve-luo55.github.io/my-trendradar/all/) · [配置编辑器](https://steve-luo55.github.io/my-trendradar/editor/) · [信源说明](https://steve-luo55.github.io/my-trendradar/sources.html) · [运行记录](https://github.com/Steve-Luo55/my-trendradar/actions)
 
-个人热点阅读与邮件推送服务。网页按计划采集热榜与 RSS；邮件计划为北京时间 08:30、20:30，GitHub 晚启动时会晚发。
+个人热点阅读与邮件推送服务。网页按计划采集热榜与 RSS；邮件计划为每天北京时间 12:00 一次，GitHub 晚启动时会晚发。
 
 ## 当前接入
 
@@ -16,7 +16,7 @@
 
 配置编辑器默认展示可视化设置，原始 YAML/TXT 放在可展开的“显示源码”中；加载本部署去除凭据后的配置快照。编辑草稿保存在当前浏览器，导出并提交到仓库后才会改变后台任务；界面语言切换不会切换成另一套采集配置。
 
-网页更新计划为每小时第 **37 分钟**，不发送邮件；邮件另设 **08:30、20:30** 两个任务。全部显示北京时间；GitHub 调度可能延迟或漏触发，不能保证准点送达。每次实际运行时间以网页和 Actions 日志为准。
+网页更新计划为每小时第 **37 分钟**，不发送邮件；邮件另设每天 **12:00** 一次。全部显示北京时间；GitHub 调度可能延迟或漏触发，不能保证准点送达。每次实际运行时间以网页和 Actions 日志为准。
 
 本副本已移除上游的 7 天签到停用机制，无需每周清空日志签到。GitHub 自身的调度规则仍适用，公开仓库长期没有活动时可能停用定时任务。
 

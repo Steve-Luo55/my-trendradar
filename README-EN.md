@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Home](https://steve-luo55.github.io/my-trendradar/) · [Latest report](https://steve-luo55.github.io/my-trendradar/report/) · [All collected titles](https://steve-luo55.github.io/my-trendradar/all/) · [Visual editor](https://steve-luo55.github.io/my-trendradar/editor/) · [Sources](https://steve-luo55.github.io/my-trendradar/sources.html) · [Run history](https://github.com/Steve-Luo55/my-trendradar/actions)
 
-A personal trending-news reader with email notifications. The hourly job collects configured charts and RSS feeds, classifies titles by configured interests, publishes the latest HTML report. Email editions are scheduled for 08:30 and 20:30 Asia/Shanghai; ordinary website refreshes do not send mail.
+A personal trending-news reader with email notifications. The hourly job collects configured charts and RSS feeds, classifies titles by configured interests, publishes the latest HTML report. One daily email edition is scheduled for 12:00 Asia/Shanghai; ordinary website refreshes do not send mail.
 
 ## Sources
 
