@@ -1,0 +1,38 @@
+name: TrendRadar 历史问答
+on:
+  workflow_dispatch:
+    inputs:
+      question:
+        description: "检索近 30 天入选标题。问题和回答公开，请勿填写私密内容。"
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  answer:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: radar-history
+          path: .radar-history
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen --no-dev
+      - name: Answer from the archive
+        env:
+          QUESTION: ${{ inputs.question }}
+          LITELLM_LOCAL_MODEL_COST_MAP: "True"
+          AI_ANALYSIS_ENABLED: ${{ secrets.AI_ANALYSIS_ENABLED }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}
+          AI_API_BASE: ${{ secrets.AI_API_BASE }}
+        run: .venv/bin/python -m scripts.ask_history

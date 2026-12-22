@@ -1,6 +1,6 @@
 # ═══════════════════════════════════════════════════════════════
 #                    TrendRadar 配置文件
-#                      Version: 2.4.0
+#                      Version: 2.5.0
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -18,7 +18,7 @@ app:
   #   - Europe/London (伦敦时间 UTC+0/+1)
   # 完整时区列表: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
   timezone: "Asia/Shanghai"
-  show_version_update: true           # 是否显示版本更新提示（true=显示, false=隐藏）
+  show_version_update: false           # 是否显示版本更新提示（true=显示, false=隐藏）
 
 
 # ===============================================================
@@ -143,6 +143,88 @@ rss:
       url: "https://feeds.arstechnica.com/arstechnica/index"
       max_age_days: 3                # 保留周末前后的科技报道；其他 RSS 仍为 1 天
 
+    # 直接订阅机构和媒体，各源限制条数和时间，控制模型开销。
+    - id: "fed"
+      name: "美联储 · 公告"
+      url: "https://www.federalreserve.gov/feeds/press_all.xml"
+      max_items: 6
+      max_age_days: 3
+    - id: "fed-speech"
+      name: "美联储 · 演讲"
+      url: "https://www.federalreserve.gov/feeds/speeches.xml"
+      max_items: 4
+      max_age_days: 5
+    - id: "bea"
+      name: "美国经济分析局"
+      url: "https://apps.bea.gov/rss/rss.xml"
+      max_items: 5
+      max_age_days: 7
+    - id: "sec"
+      name: "美国证监会"
+      url: "https://www.sec.gov/news/pressreleases.rss"
+      max_items: 6
+      max_age_days: 3
+    - id: "ecb"
+      name: "欧洲央行"
+      url: "https://www.ecb.europa.eu/rss/press.html"
+      max_items: 6
+      max_age_days: 4
+    - id: "bis"
+      name: "国际清算银行"
+      url: "https://www.bis.org/doclist/all_pressrels.rss"
+      max_items: 4
+      max_age_days: 7
+    - id: "nbs"
+      name: "中国国家统计局"
+      url: "https://www.stats.gov.cn/sj/zxfb/rss.xml"
+      max_items: 7
+      max_age_days: 8
+    - id: "openai"
+      name: "OpenAI"
+      url: "https://openai.com/news/rss.xml"
+      max_items: 5
+      max_age_days: 5
+    - id: "deepmind"
+      name: "Google DeepMind"
+      url: "https://deepmind.google/blog/rss.xml"
+      max_items: 5
+      max_age_days: 7
+    - id: "huggingface"
+      name: "Hugging Face"
+      url: "https://huggingface.co/blog/feed.xml"
+      max_items: 5
+      max_age_days: 3
+    - id: "github-blog"
+      name: "GitHub 官方博客"
+      url: "https://github.blog/feed/"
+      max_items: 5
+      max_age_days: 3
+    - id: "mit-tech"
+      name: "MIT Technology Review"
+      url: "https://www.technologyreview.com/feed/"
+      max_items: 6
+      max_age_days: 3
+    - id: "arxiv-ai"
+      name: "arXiv · AI 预印本"
+      url: "https://rss.arxiv.org/rss/cs.AI"
+      max_items: 8
+      max_age_days: 2
+    - id: "nature"
+      name: "Nature"
+      url: "https://www.nature.com/nature.rss"
+      max_items: 6
+      max_age_days: 2
+    - id: "nasa"
+      name: "NASA"
+      url: "https://www.nasa.gov/feed/"
+      max_items: 5
+      max_age_days: 3
+    - id: "cisa"
+      name: "美国网络安全局 CISA"
+      url: "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+      max_items: 4
+      max_age_days: 5
+
     - id: "ruanyifeng"
       name: "阮一峰的网络日志"
       url: "http://www.ruanyifeng.com/blog/atom.xml"
@@ -165,6 +247,9 @@ rss:
 # ===============================================================
 # 4. 报告模式
 # ===============================================================
+web_search:
+  enabled: false   # 如需付费联网搜索，在服务端单独启用
+
 report:
   mode: "current"                     # 报告模式（开启 schedule 后作为默认值，会被 timeline 时段覆盖）
                                       # daily = 当日汇总，按时推送当天所有匹配新闻（会包含之前推过的）
@@ -491,7 +576,7 @@ advanced:
 
   # RSS 设置
   rss:
-    request_interval: 1000            # 请求间隔（毫秒）
+    request_interval: 650            # 请求间隔（毫秒）
     timeout: 15                       # 请求超时（秒）
     use_proxy: false                  # 是否使用代理（true=启用, false=不使用）
     proxy_url: ""                     # RSS 专属代理（留空则使用 crawler.default_proxy）

@@ -6,8 +6,12 @@ import json
 import os
 import sqlite3
 import shutil
-from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
+
+if __package__:
+    from .radar_history import project_manifest, stable_id, safe_url
+else:
+    from radar_history import project_manifest, stable_id, safe_url
 
 from trendradar.core.frequency import load_frequency_words, matches_word_groups
 from trendradar.utils.time import is_within_days
@@ -57,7 +61,7 @@ def collection_data(root, config):
                 url = row['url'] or ''
                 items.append({
                     'title': row['title'],
-                    'url': url if urlsplit(url).scheme in ('http', 'https') else '',
+                    'url': safe_url(url),
                     'rank': row['rank'] if section == 'news' else None,
                     'published_at': published,
                     'fresh': bool(fresh),
@@ -96,6 +100,17 @@ def archive_collection(root, output, data):
 
 def publish_collection(root, output, config, navigation, canonical):
     data = collection_data(root, config)
+    lookup = {}
+    if data['filter_method'] == 'ai' and any(s["items"] for s in data["sources"]):
+        projected = project_manifest(root / "output", dict(data, run_id=data["run_id"] or "0"),
+                                     min_score=config["ai_filter"]["min_score"])
+        lookup = {x["key"]: x for x in projected["items"]}
+    for source in data["sources"]:
+        for item in source["items"]:
+            row = lookup.get(stable_id(source["id"], item["url"], item["title"]), {})
+            item.update(ai_selected=row.get("selected", False), ai_checked=row.get("checked", False),
+                        ai_tag=row.get("tag", ""), ai_score=row.get("score"))
+        source["selected_count"] = sum(i["ai_selected"] for i in source["items"])
     (output / 'collection.json').write_text(json.dumps(data, ensure_ascii=False, indent=2))
     body = '''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>本轮全部抓取 · TrendRadar</title><style>
@@ -103,15 +118,15 @@ def publish_collection(root, output, config, navigation, canonical):
     body += navigation + '<main><h1>本轮全部抓取</h1><p>这里展示抓取到的标题与原始链接，不要求命中关键词，也不隐藏超出 RSS 时间窗口的条目。正文仍需到原站阅读。</p>'
     body += '<p class="note">“抓取成功”说明来源返回了数据；“命中关键词”说明标题符合当前规则。两者不是同一件事。关键词按标题匹配；AI 分析不会自动扩大抓取范围。</p>'
     if data['filter_method'] != 'keyword':
-        body += '<p class="note">已配置 AI mode：请到<a href="../report/">热点报告查看 AI 分类与中文分析</a>。此页保留全部原始标题；下方的关键词标签仅供规则对照，不代表 AI 分类结果。</p>'
+        body += '<p class="note">AI 入选需在时间窗口内并达到相关度门槛。未记录分类可能因超期、未运行或批次失败。查看<a href="../brief/">多轮简报</a>或<a href="../report/">本轮热点报告</a>。</p>'
     body += '<div class="controls"><label>搜索标题<input id="query" type="search" placeholder="输入关键词" autocomplete="off"></label><label>选择来源<select id="source"><option value="">所有来源</option>'
     body += ''.join(f'<option value="{escape(s["id"], quote=True)}">{escape(s["name"])}</option>' for s in data['sources'])
-    body += '</select></label><label>查看状态<select id="state"><option value="">全部条目</option><option value="matched">命中关键词</option><option value="unmatched">未命中关键词</option><option value="expired">超出 RSS 时间窗口</option></select></label></div><p id="result-count" role="status" aria-live="polite"></p>'
+    body += '</select></label><label>查看状态<select id="state"><option value="">全部条目</option><option value="picked">AI 入选</option><option value="skipped">已筛未入选</option><option value="unchecked">窗口内无分类记录</option><option value="matched">命中关键词</option><option value="unmatched">未命中关键词</option><option value="expired">超出 RSS 时间窗口</option></select></label></div><p id="result-count" role="status" aria-live="polite"></p>'
     status_names = {'success': '抓取成功', 'failed': '本轮抓取失败', 'disabled': '配置已关闭', 'unavailable': '本轮没有采集记录'}
     for source in data['sources']:
         sid = escape(source['id'], quote=True)
         body += f'<details id="{sid}" data-source="{sid}"><summary>{escape(source["name"])} · {status_names.get(source["status"], "状态未知")} · {source["raw_count"]} 条</summary>'
-        body += f'<p class="meta">实际抓取：{escape(source["collected_at"] or "无记录")}（北京时间） · 时间窗口内 {source["fresh_count"]} 条 · 窗口内关键词命中 {source["matched_count"]} 条</p>'
+        body += f'<p class="meta">实际抓取：{escape(source["collected_at"] or "无记录")}（北京时间） · 时间窗口内 {source["fresh_count"]} 条 · AI 入选 {source["selected_count"]} 条 · 窗口内关键词命中 {source["matched_count"]} 条</p>'
         if not source['items']:
             message = {'disabled': '此来源在配置中关闭，本轮没有请求。', 'failed': '本轮请求失败，请查看运行记录；不是关键词没有命中。', 'unavailable': '没有本轮数据库记录，无法判断是否抓取成功。'}.get(source['status'], '来源响应成功，本轮返回 0 条标题。')
             body += f'<p>{message}</p>'
@@ -119,17 +134,21 @@ def publish_collection(root, output, config, navigation, canonical):
         for item in source['items']:
             title = escape(item['title'])
             title = f'<a href="{escape(item["url"], quote=True)}" target="_blank" rel="noopener noreferrer">{title}</a>' if item['url'] else title
-            body += f'<li data-title="{escape(item["title"].lower(), quote=True)}" data-matched="{str(item["keyword_match"]).lower()}" data-fresh="{str(item["fresh"]).lower()}">{title}<br><span class="label">{"命中关键词" if item["keyword_match"] else "未命中关键词"}</span>'
+            state = "expired" if not item["fresh"] else "picked" if item["ai_selected"] else "skipped" if item["ai_checked"] else "unchecked"
+            why = {"expired": "窗口外", "picked": "AI 入选", "skipped": "已筛未入选", "unchecked": "未记录 AI 分类"}[state]
+            if item["ai_tag"]:
+                why += f' · {escape(item["ai_tag"])} {item["ai_score"]:.2f}'
+            body += f'<li data-ai="{state}" data-title="{escape(item["title"].lower(), quote=True)}" data-matched="{str(item["keyword_match"]).lower()}" data-fresh="{str(item["fresh"]).lower()}">{title}<br><span class="label">{why}</span><span class="label">{"命中关键词" if item["keyword_match"] else "未命中关键词"}</span>'
             if not item['fresh']:
                 body += f'<span class="label">超过 {source["max_age_days"]} 天显示窗口</span>'
             if item['published_at']:
                 body += f'<span class="meta">来源发布时间 {escape(item["published_at"])}</span>'
             body += '</li>'
         body += '</ol></details>'
-    body += '''<footer>本站每轮覆盖更新此页面。每轮数据库和报告另保存为 GitHub Actions 的 collection 快照，保留 30 天；这不是永久历史数据库。<a href="https://github.com/Steve-Luo55/my-trendradar/actions">查看运行与下载快照</a></footer></main>
+    body += '''<footer><a href="../brief/">回放多轮简报</a> · 公开标题与标签追加至独立历史分支，完整数据库和报告快照保留 30 天。<a href="https://github.com/Steve-Luo55/my-trendradar/actions">查看运行与下载快照</a></footer></main>
 <script>
 const query=document.querySelector('#query'), source=document.querySelector('#source'), state=document.querySelector('#state');
-function applyFilters(save){let total=0;document.querySelectorAll('details[data-source]').forEach(group=>{let count=0;group.querySelectorAll('li').forEach(item=>{const ok=(!query.value||item.dataset.title.includes(query.value.toLowerCase()))&&(!source.value||group.dataset.source===source.value)&&(!state.value||(state.value==='matched'&&item.dataset.matched==='true')||(state.value==='unmatched'&&item.dataset.matched==='false')||(state.value==='expired'&&item.dataset.fresh==='false'));item.hidden=!ok;if(ok)count++;});group.hidden=(!count&&(query.value||state.value))||Boolean(source.value&&group.dataset.source!==source.value);if(query.value||source.value||state.value)group.open=!group.hidden;total+=count;});document.querySelector('#result-count').textContent=`显示 ${total} 条标题`;if(save){const p=new URLSearchParams();if(query.value)p.set('q',query.value);if(source.value)p.set('source',source.value);if(state.value)p.set('state',state.value);history.replaceState(null,'',location.pathname+(p.size?'?'+p:'')+location.hash);}}
+function applyFilters(save){let total=0;document.querySelectorAll('details[data-source]').forEach(group=>{let count=0;group.querySelectorAll('li').forEach(item=>{const ok=(!query.value||item.dataset.title.includes(query.value.toLowerCase()))&&(!source.value||group.dataset.source===source.value)&&(!state.value||state.value===item.dataset.ai||(state.value==='matched'&&item.dataset.matched==='true')||(state.value==='unmatched'&&item.dataset.matched==='false')||(state.value==='expired'&&item.dataset.fresh==='false'));item.hidden=!ok;if(ok)count++;});group.hidden=(!count&&(query.value||state.value))||Boolean(source.value&&group.dataset.source!==source.value);if(query.value||source.value||state.value)group.open=!group.hidden;total+=count;});document.querySelector('#result-count').textContent=`显示 ${total} 条标题`;if(save){const p=new URLSearchParams();if(query.value)p.set('q',query.value);if(source.value)p.set('source',source.value);if(state.value)p.set('state',state.value);history.replaceState(null,'',location.pathname+(p.size?'?'+p:'')+location.hash);}}
 function restore(){const p=new URLSearchParams(location.search);query.value=p.get('q')||'';source.value=p.get('source')||'';state.value=p.get('state')||'';applyFilters(false);}query.addEventListener('input',()=>applyFilters(true));source.addEventListener('change',()=>applyFilters(true));state.addEventListener('change',()=>applyFilters(true));addEventListener('popstate',restore);restore();if(location.hash){const target=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(target&&target.tagName==='DETAILS')target.open=true;}
 </script></body></html>'''
     (output / 'all').mkdir()

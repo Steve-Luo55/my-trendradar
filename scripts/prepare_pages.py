@@ -39,12 +39,23 @@ def public_config(config):
     for key in remote:
         if key != "retention_days":
             remote[key] = ""
+    def scrub(obj):
+        if isinstance(obj, list):
+            for child in obj:
+                scrub(child)
+        elif isinstance(obj, dict):
+            for key, value in obj.items():
+                if key.lower() in {"api_key", "password", "secret", "secret_key", "access_key", "token", "extra_headers"}:
+                    obj[key] = ""
+                else:
+                    scrub(value)
+    scrub(result)
     return result
 
 
 def navigation(base="./"):
     return f'''<nav class="site-nav" aria-label="网站导航">
-<a href="{base}">首页</a><a href="{base}report/">热点报告</a><a href="{base}all/">本轮全部抓取</a><a href="{base}editor/">配置编辑器</a><a href="{base}sources.html">信源与更新说明</a>
+<a href="{base}">首页</a><a href="{base}brief/">科技与财经午报</a><a href="{base}report/">热点报告</a><a href="{base}all/">本轮全部抓取</a><a href="{base}editor/">配置编辑器</a><a href="{base}sources.html">信源与更新说明</a>
 </nav>'''
 STYLE = '''<style>
 .site-nav{max-width:1200px;margin:0 auto 16px;display:flex;flex-wrap:wrap;gap:8px;font:14px/1.5 system-ui,sans-serif}
@@ -75,11 +86,11 @@ a{color:inherit}header,main,footer{max-width:1120px;margin:auto;padding:0 28px}h
 </style></head><body>
 <header><a class="brand" href="./">Trend<span>Radar</span></a><span>我的热点与趋势工作台</span></header>
 <main><section class="hero"><div class="eyebrow">READ · CONFIGURE · UNDERSTAND</div>
-<h1>从这里开始，找到你关心的变化。</h1><p class="intro">先阅读最新热点，再按需要调整关注词和订阅源。阅读页面与配置工具分开，每个入口只做一件事。</p>
+<h1>从这里开始，找到你关心的变化。</h1><p class="intro">从全球科技、宏观经济和金融市场中挑选值得跟踪的变化。查看 24 小时内各轮入选的报道，核对原始出处。</p>
 <div class="status">'''
     html += f'<span>报告生成 <strong>{generated}</strong>（北京时间）</span><span>已配置 <strong>{platforms} 个热榜 · {feeds} 个 RSS</strong></span><span>邮件计划 <strong>每天 12:00</strong></span>'
-    html += '''</div><p><a href="all/">查看本轮全部抓取（含未命中条目） →</a></p></section><section class="cards" aria-label="选择页面">
-<a class="card primary" href="report/"><span class="card-number">01 / READER</span><h2>阅读热点报告</h2><p>查看按关注方向筛选的热点，以及 Google Trends 美国、GitHub Trending 和科技订阅。保留官方报告的搜索、主题与导出功能。</p><span class="card-action">进入阅读页 →</span></a>
+    html += '''</div><p><a href="report/">打开最新单轮热点报告 →</a>　<a href="all/">查看本轮全部抓取 →</a></p></section><section class="cards" aria-label="选择页面">
+<a class="card primary" href="brief/"><span class="card-number">01 / BRIEF</span><h2>科技与财经午报</h2><p>汇总过去 24 小时的多轮采集。查看有出处的选读、每轮变化和近期回放，也可以跨期搜索与收藏。</p><span class="card-action">阅读简报与历史 →</span></a>
 <a class="card" href="editor/"><span class="card-number">02 / SETTINGS</span><h2>可视化配置</h2><p>调整订阅源、关键词和展示方式。默认显示可视化设置，原始配置文件需要时再打开。</p><span class="card-action">打开配置工具 →</span></a>
 <a class="card" href="sources.html"><span class="card-number">03 / COVERAGE</span><h2>了解信源与更新</h2><p>查看接入了什么、尚未覆盖什么，以及采集、邮件和数据保存的实际边界。</p><span class="card-action">查看覆盖说明 →</span></a>
 </section><section class="note"><strong>使用提示</strong>　邮件计划为每天北京时间 12:00 一次，网页另有定时采集；GitHub 的实际触发可能延迟。配置工具中的修改需导出并提交到仓库后生效，邮件凭据仍由 GitHub Secrets 管理。</section></main>
@@ -145,13 +156,10 @@ th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left;overflow
 Google Trends 美国使用 Google 官方 Trending Now RSS，它是美国地区的近期热搜，不是全球总榜，也不包含完整的关键词历史曲线。
 热搜词链接打开该词的 Google Trends 查询页；本站没有抓取或保存该查询页的历史数据。
 Hacker News 通过 hnrss.org 订阅获取，Ars Technica 使用媒体自有 RSS。雅虎财经默认 RSS 地址因返回 404 已关闭，阮一峰博客保持关闭。</p>
-<h2>筛选与保存</h2><p>热点报告使用当前配置的筛选策略。AI mode 按兴趣描述分类；关键词模式按中英文标题规则匹配。RSS 默认只展示 1 天内条目；Ars Technica 单独放宽为 3 天，避免周末更新较少时出现空白。
-Google Trends、GitHub Trending、Hacker News 和 Ars Technica 另外完整展示各源最多 20 条，不受主题筛选；部分条目可能同时出现在筛选主题区域。
-AI mode 同时启用语义筛选和中文分析，标题翻译保持关闭；关键词匹配保留作为失败回退与原始采集页的规则对照。每轮调用模型会消耗服务商额度，当前没有跨轮模型结果缓存。
-<a href="all/">本轮全部抓取</a>可以按来源查看未命中与超出时间窗口的标题。热榜和 RSS 只读取来源当前返回的条目，没有抓取完整文章或遍历历史。
-每轮使用临时数据库，当前站点没有跨次运行的历史记录或可靠的增量去重；自本次升级起，每轮数据库及报告另存为 Actions 的 collection 快照，保留 30 天。旧轮次的数据库未归档，无法追溯补回。</p>
-<h2>什么时候更新与发邮件</h2><p>网页计划每小时第 37 分钟抓取更新。邮件另设每天北京时间 12:00 一次，普通网页更新不发邮件。
-两种任务都使用本次抓取的当前榜单，并非全天历史汇总。GitHub 的实际启动可能延迟或漏触发，不能保证准点送达，实际执行请查看运行记录。
+<h2>筛选与保存</h2><p>语义筛选依据 config/ai_interests.txt，相关度门槛为 {config["ai_filter"]["min_score"]}。不同来源使用不同时间窗口。<a href="all/">本轮全部抓取</a>显示抓取结果、AI 入选、无分类记录与过期状态，关键词命中单列对照。设置未变的相同标题和链接可复用 7 天内的分类缓存。</p>
+<p><a href="brief/">科技与财经午报</a>按信源和链接汇总 24 小时内入选的报道。最近 90 天可检索，历史回放按北京时间中午分期，已生成的午报保留实际窗口。选读最多向模型提供 72 个候选标题和 6 段来自指定公开网站的正文片段。未返回有效引用时改用标题列表。</p>
+<p>公开的 <a href="https://github.com/Steve-Luo55/my-trendradar/tree/radar-history">radar-history 分支</a>按批次追加保存标题、链接、时间、来源状态及分类。原始数据库和报告单独保存在 Actions 的 collection 快照中，保留 30 天。更早的记录仅包含能找回的批次。</p>
+<h2>什么时候更新与发邮件</h2><p>计划每小时第 37 分钟更新，另有北京时间每天 12:00 的任务。中午起首次成功生成的午报在网站发布后尝试投递，当天其余更新不重复发送。GitHub 可能晚启动或漏跑，无法保证准时送达。投递状态以 Actions 邮件步骤与实际收件为准。
 本副本已移除上游 7 天停用和签到清日志流程，无需每周签到。GitHub 自身的调度与长期无活动停用规则仍适用。</p>
 <h2>仍未覆盖的内容</h2><p>没有接入 Google Trends Explore 历史曲线、完整全球跨地区趋势，也没有覆盖 Reddit、X、YouTube、Product Hunt 等全部榜单。
 现有清单只代表明确列出的来源，不代表所有重要趋势都已收齐。</p>
@@ -160,7 +168,7 @@ AI mode 同时启用语义筛选和中文分析，标题翻译保持关闭；关
 公开编辑器中的配置副本已去除凭据；邮件授权码、收件地址和 API 密钥应保存在 GitHub Secrets。</p>
 <h2>启用 AI 分析</h2><p>在 GitHub Secrets 中配置 AI_API_KEY、AI_MODEL（提供商/模型名），将 AI_ANALYSIS_ENABLED 设为 true；自定义服务另设 AI_API_BASE。下次运行才会调用模型并产生服务商费用。
 AI 分析负责归纳已筛出的新闻，与 AI 智能筛选是独立功能。本部署已将 filter.method 设为 ai，兴趣描述位于 config/ai_interests.txt；分析最多纳入 80 条筛选热点，独立展示区另计。</p>
-<p>API Key 仅注入后台运行环境，不要粘贴进此公开仓库或浏览器编辑器。编辑器已移除密钥输入框，公开配置去除密钥，常见接口异常也会脱敏；这不能保证绝对零风险。仓库写权限、依赖与工作流仍需要可信，建议使用独立且有限额的 Key。送往模型的是待分析新闻内容，包含来源提供的标题及摘要。</p>
+<p>API Key 仅注入后台运行环境，不要粘贴进此公开仓库或浏览器编辑器。编辑器已移除密钥输入框，公开配置去除密钥，常见接口异常也会脱敏；这不能保证绝对零风险。仓库写权限、依赖与工作流仍需要可信，建议使用独立且有限额的 Key。送往模型的是待分析新闻内容，包括来源标题、摘要和部分正文片段。</p>
 <p><a href="https://github.com/Steve-Luo55/my-trendradar/actions">查看实际运行记录</a> ·
 基于 <a href="https://github.com/sansan0/TrendRadar">TrendRadar</a>，遵循 GPL-3.0 许可证。</p></main></body></html>'''
     (output / "sources.html").write_text(with_canonical(page, SITE_URL + "sources.html"))

@@ -118,6 +118,9 @@ class RSSFetcher:
                     ):
                         raise
 
+            # Many XML feeds omit charset. requests otherwise guesses Latin-1 for text/xml.
+            if response.encoding and response.encoding.lower() == "iso-8859-1" and "charset" not in response.headers.get("Content-Type", "").lower():
+                response.encoding = "utf-8"
             parsed_items = self.parser.parse(response.text, feed.url)
 
             # 限制条目数量（0=不限制）

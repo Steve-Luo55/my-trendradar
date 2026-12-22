@@ -8,3 +8,8 @@ __pycache__/
 /snapshot_dist/
 /cloudflare_dist/
 .DS_Store
+
+/.radar-history/
+/.radar-cache/
+/.brief-output/
+.pytest_cache/

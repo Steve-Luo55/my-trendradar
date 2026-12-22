@@ -2,15 +2,12 @@ name: Get Hot News
 
 on:
   schedule:
-    # Hourly personal news report; no project-specific trial expiration.
     - cron: "37 * * * *"
-    # Daily email edition: 12:00 in Asia/Shanghai (UTC+8).
     - cron: "0 4 * * *"
-
   workflow_dispatch:
     inputs:
       send_email:
-        description: "本次更新同时发送邮件（平时更新无需勾选）"
+        description: "若北京时间已过中午且今天还未生成午报，发布后投递一次"
         type: boolean
         default: false
 
@@ -20,83 +17,49 @@ concurrency:
 
 permissions:
   contents: read
-  pages: read
 
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      pages: read
+    outputs:
+      mail_day: ${{ steps.brief.outputs.mail_day }}
+    env:
+      RADAR_CACHE_DIR: .radar-cache
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
         with:
-          fetch-depth: 1
-          clean: true
-
-      - name: Set up Python
-        if: success()
-        uses: actions/setup-python@v6
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: radar-history
+          path: .radar-history
+          persist-credentials: false
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-
-      - name: Install uv
-        if: success()
-        uses: astral-sh/setup-uv@v7
-
-      - name: Install dependencies
-        if: success()
-        run: uv sync --frozen --no-dev
-
-      - name: Verify required files
-        if: success()
-        run: |
-          if [ ! -f config/config.yaml ]; then
-            echo "Error: Config missing"
-            exit 1
-          fi
-
-      - name: Run crawler
-        if: success()
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen --no-dev
+      - uses: actions/cache/restore@v4
+        with:
+          path: .radar-cache
+          key: radar-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: radar-v1-
+      - name: Collect and classify without sending
         env:
-          NOTIFICATION_ENABLED: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 4 * * *') || (github.event_name == 'workflow_dispatch' && inputs.send_email) }}
-          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          DINGTALK_WEBHOOK_URL: ${{ secrets.DINGTALK_WEBHOOK_URL }}
-          WEWORK_WEBHOOK_URL: ${{ secrets.WEWORK_WEBHOOK_URL }}
-          WEWORK_MSG_TYPE: ${{ secrets.WEWORK_MSG_TYPE }}
-          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
-          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
-          EMAIL_TO: ${{ secrets.EMAIL_TO }}
-          EMAIL_SMTP_SERVER: ${{ secrets.EMAIL_SMTP_SERVER }}
-          EMAIL_SMTP_PORT: ${{ secrets.EMAIL_SMTP_PORT }}
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          NTFY_SERVER_URL: ${{ secrets.NTFY_SERVER_URL }}
-          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
-          BARK_URL: ${{ secrets.BARK_URL }}
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          # 通用Webhook配置
-          GENERIC_WEBHOOK_URL: ${{ secrets.GENERIC_WEBHOOK_URL }}
-          GENERIC_WEBHOOK_TEMPLATE: ${{ secrets.GENERIC_WEBHOOK_TEMPLATE }}
-          # AI 配置（ai_analysis 和 ai_translation 共享模型配置）
+          NOTIFICATION_ENABLED: "false"
           AI_ANALYSIS_ENABLED: ${{ secrets.AI_ANALYSIS_ENABLED }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
           AI_API_BASE: ${{ secrets.AI_API_BASE }}
-          # 远程存储配置
-          S3_BUCKET_NAME: ${{ secrets.S3_BUCKET_NAME }}
-          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
-          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
-          S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
-          S3_REGION: ${{ secrets.S3_REGION }}
-          GITHUB_ACTIONS: true
-        run: uv run python -m trendradar
-
-      - name: Prepare GitHub Pages report
-        run: uv run python scripts/prepare_pages.py
-
-      - name: Save collection snapshot for 30 days
+        run: .venv/bin/python -m trendradar
+      - name: Build report and raw collection
+        run: .venv/bin/python -m scripts.prepare_pages
+      - name: Save original snapshot for 30 days
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -104,28 +67,55 @@ jobs:
           path: snapshot_dist
           retention-days: 30
           if-no-files-found: warn
-
+      - name: Generate briefing and archive
+        id: brief
+        env:
+          AI_ANALYSIS_ENABLED: ${{ secrets.AI_ANALYSIS_ENABLED }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ secrets.AI_MODEL }}
+          AI_API_BASE: ${{ secrets.AI_API_BASE }}
+          REQUEST_MAIL: ${{ inputs.send_email }}
+        run: .venv/bin/python -m scripts.daily_brief
+      - name: Save classification cache
+        if: hashFiles('.radar-cache/*.json') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .radar-cache
+          key: radar-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Save isolated branch preview
+        if: github.ref != 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: pages_dist
+          retention-days: 3
       - name: Configure GitHub Pages
+        if: github.ref == 'refs/heads/master'
         uses: actions/configure-pages@v5
-
       - name: Upload GitHub Pages report
+        if: github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v4
         with:
           path: pages_dist
           retention-days: 1
-
-      # --------------------------------------------------------------------------------
-      # ☁️ CLOUDFLARE PAGES DEPLOY / 部署到 Cloudflare Pages（可选）
-      # --------------------------------------------------------------------------------
-      # 将爬虫生成的 index.html 自动部署到 Cloudflare Pages，国内访问比 GitHub Pages 更快。
-      # 仅当下面三个 Secrets 均已配置时才会执行，缺任意一个则自动跳过，不影响其它流程：
-      #   - CLOUDFLARE_API_TOKEN     权限：Account → Cloudflare Pages → Edit
-      #   - CLOUDFLARE_ACCOUNT_ID    Cloudflare 账户 ID
-      #   - CLOUDFLARE_PROJECT_NAME  Cloudflare Pages 项目名（需提前在 Dashboard 创建）
-      # 配置教程详见 README「自动部署到 Cloudflare Pages」章节。
-      # --------------------------------------------------------------------------------
+      - name: Append immutable history
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .radar-history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add runs
+          if test -d editions; then git add editions; fi
+          git diff --cached --quiet --diff-filter=DMRTUXB || { echo "History is append only"; exit 1; }
+          if ! git diff --cached --quiet; then
+            git commit -qm "Archive collection $GITHUB_RUN_ID / $GITHUB_RUN_ATTEMPT"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/radar-history
+          fi
       - name: Check Cloudflare config
-        if: success()
+        if: success() && github.ref == 'refs/heads/master'
         id: cf_check
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -141,25 +131,27 @@ jobs:
           fi
 
       - name: Prepare Cloudflare Pages assets
-        if: success() && steps.cf_check.outputs.enabled == 'true'
+        if: success() && github.ref == 'refs/heads/master' && steps.cf_check.outputs.enabled == 'true'
         run: |
-          if [ ! -f index.html ]; then
+          if [ ! -f output/index.html ]; then
             echo "❌ 未找到 index.html，请确认爬虫已生成网页报告"
             exit 1
           fi
           rm -rf cloudflare_dist
           mkdir -p cloudflare_dist
-          cp index.html cloudflare_dist/index.html
+          cp output/index.html cloudflare_dist/index.html
 
       - name: Deploy to Cloudflare Pages
-        if: success() && steps.cf_check.outputs.enabled == 'true'
+        if: success() && github.ref == 'refs/heads/master' && steps.cf_check.outputs.enabled == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy cloudflare_dist --project-name=${{ secrets.CLOUDFLARE_PROJECT_NAME }}
 
+
   deploy:
+    if: github.ref == 'refs/heads/master'
     needs: crawl
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -173,3 +165,27 @@ jobs:
       - name: Deploy report to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  email:
+    needs: [crawl, deploy]
+    if: github.ref == 'refs/heads/master' && needs.crawl.outputs.mail_day != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: radar-history
+          path: .radar-history
+          persist-credentials: false
+      - name: Deliver published noon edition once
+        env:
+          MAIL_DAY: ${{ needs.crawl.outputs.mail_day }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EMAIL_SMTP_SERVER: ${{ secrets.EMAIL_SMTP_SERVER }}
+          EMAIL_SMTP_PORT: ${{ secrets.EMAIL_SMTP_PORT }}
+        run: python3 -m scripts.send_brief

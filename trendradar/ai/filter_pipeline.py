@@ -8,6 +8,7 @@ AI 筛选流水线
 
 from typing import Any, Callable, Dict, List, Optional
 
+from trendradar.ai.selection_cache import SelectionCache
 from trendradar.ai.filter import AIFilter, AIFilterResult
 from trendradar.utils.time import (
     DEFAULT_TIMEZONE,
@@ -93,6 +94,7 @@ class AIFilterPipeline:
         if not interests_content:
             return AIFilterResult(success=False, error="兴趣描述文件为空或不存在")
 
+        self._reuse = SelectionCache(ai_filter, interests_content)
         current_hash = ai_filter.compute_interests_hash(interests_content, effective_interests_file)
 
         if self._debug:
@@ -185,7 +187,7 @@ class AIFilterPipeline:
 
         if stored_hash is None:
             print(f"[AI筛选] 首次运行 ({effective_interests_file})，提取标签...")
-            tags_data = ai_filter.extract_tags(interests_content)
+            tags_data = self._reuse.extract(ai_filter, interests_content)
             if not tags_data:
                 self.storage.end_batch()
                 raise _TagExtractionError()
@@ -320,51 +322,29 @@ class AIFilterPipeline:
         total_results = []
         batch_count = 0
 
-        succeeded_news_ids = []
-        for i in range(0, len(pending_news), batch_size):
-            if batch_count > 0 and batch_interval > 0:
-                import time
-                print(f"[AI筛选] 批次间隔等待 {batch_interval} 秒...")
-                time.sleep(batch_interval)
-            batch = pending_news[i:i + batch_size]
-            titles_for_ai = [
-                {"id": n["id"], "title": n["title"], "source": n.get("source_name", "")}
-                for n in batch
-            ]
-            batch_results = ai_filter.classify_batch(titles_for_ai, active_tags, interests_content)
-            batch_count += 1
-            if batch_results is None:
-                print(f"[AI筛选] 热榜批次 {i // batch_size + 1}: {len(batch)} 条 → 分类失败，将在下次运行重试")
-                continue
-            for r in batch_results:
-                r["source_type"] = "hotlist"
-            total_results.extend(batch_results)
-            succeeded_news_ids.extend(n["id"] for n in batch)
-            print(f"[AI筛选] 热榜批次 {i // batch_size + 1}: {len(batch)} 条 → {len(batch_results)} 条匹配")
-
-        succeeded_rss_ids = []
-        for i in range(0, len(pending_rss), batch_size):
-            if batch_count > 0 and batch_interval > 0:
-                import time
-                print(f"[AI筛选] 批次间隔等待 {batch_interval} 秒...")
-                time.sleep(batch_interval)
-            batch = pending_rss[i:i + batch_size]
-            titles_for_ai = [
-                {"id": n["id"], "title": n["title"], "source": n.get("source_name", "")}
-                for n in batch
-            ]
-            batch_results = ai_filter.classify_batch(titles_for_ai, active_tags, interests_content)
-            batch_count += 1
-            if batch_results is None:
-                print(f"[AI筛选] RSS 批次 {i // batch_size + 1}: {len(batch)} 条 → 分类失败，将在下次运行重试")
-                continue
-            for r in batch_results:
-                r["source_type"] = "rss"
-            total_results.extend(batch_results)
-            succeeded_rss_ids.extend(n["id"] for n in batch)
-            print(f"[AI筛选] RSS 批次 {i // batch_size + 1}: {len(batch)} 条 → {len(batch_results)} 条匹配")
-
-        return total_results, succeeded_news_ids, succeeded_rss_ids
+        completed = {}
+        for kind, label, pending in (("hotlist", "热榜", pending_news), ("rss", "RSS", pending_rss)):
+            hits, matched, todo = self._reuse.partition(kind, pending, active_tags)
+            completed[kind] = hits
+            total_results.extend(matched)
+            for i in range(0, len(todo), batch_size):
+                if batch_count and batch_interval > 0:
+                    import time
+                    time.sleep(batch_interval)
+                batch = todo[i:i + batch_size]
+                payload = [{"id": r["id"], "title": r["title"], "source": r.get("source_name", "")}
+                           for r in batch]
+                results = ai_filter.classify_batch(payload, active_tags, interests_content)
+                batch_count += 1
+                if results is None:
+                    print(f"[AI筛选] {label}批次 {i // batch_size + 1} 分类失败，未缓存")
+                    continue
+                self._reuse.record(kind, batch, results, active_tags)
+                total_results.extend(dict(r, source_type=kind) for r in results)
+                completed[kind].extend(a["id"] for a in batch)
+                print(f"[AI筛选] {label}批次 {i // batch_size + 1}: {len(batch)} 条 → {len(results)} 条匹配")
+        self._reuse.save()
+        return total_results, completed["hotlist"], completed["rss"]
 
     def _save_results(self, total_results, succeeded_news_ids, succeeded_rss_ids, effective_interests_file, current_hash):
         if total_results:
