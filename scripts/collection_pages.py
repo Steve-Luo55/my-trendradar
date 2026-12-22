@@ -103,7 +103,7 @@ def publish_collection(root, output, config, navigation, canonical):
     lookup = {}
     if data['filter_method'] == 'ai' and any(s["items"] for s in data["sources"]):
         projected = project_manifest(root / "output", dict(data, run_id=data["run_id"] or "0"),
-                                     min_score=config["ai_filter"]["min_score"])
+                                     min_score=config.get("ai_filter", {}).get("min_score", 0.6))
         lookup = {x["key"]: x for x in projected["items"]}
     for source in data["sources"]:
         for item in source["items"]:

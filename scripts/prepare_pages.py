@@ -156,7 +156,7 @@ th,td{padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:left;overflow
 Google Trends 美国使用 Google 官方 Trending Now RSS，它是美国地区的近期热搜，不是全球总榜，也不包含完整的关键词历史曲线。
 热搜词链接打开该词的 Google Trends 查询页；本站没有抓取或保存该查询页的历史数据。
 美联储综合公告如遇 404 或 410 则改查同站货币政策公告，可能仅有较早的内容。Hacker News 通过 hnrss.org 订阅获取，Ars Technica 使用媒体自有 RSS。雅虎财经默认 RSS 地址因返回 404 已关闭，阮一峰博客保持关闭。</p>
-<h2>筛选与保存</h2><p>语义筛选依据 config/ai_interests.txt，相关度门槛为 {config["ai_filter"]["min_score"]}。不同来源使用不同时间窗口。<a href="all/">本轮全部抓取</a>显示抓取结果、AI 入选、无分类记录与过期状态，关键词命中单列对照。设置未变的相同标题和链接可复用 7 天内的分类缓存。</p>
+<h2>筛选与保存</h2><p>语义筛选依据 config/ai_interests.txt，相关度门槛为 {config.get("ai_filter", {}).get("min_score", 0.6)}。不同来源使用不同时间窗口。<a href="all/">本轮全部抓取</a>显示抓取结果、AI 入选、无分类记录与过期状态，关键词命中单列对照。设置未变的相同标题和链接可复用 7 天内的分类缓存。</p>
 <p><a href="brief/">科技与财经午报</a>按信源和链接汇总 24 小时内入选的报道。最近 90 天可检索，历史回放按北京时间中午分期，已生成的午报保留实际窗口。选读最多向模型提供 72 个候选标题和 6 段来自指定公开网站的正文片段。未返回有效引用时改用标题列表。</p>
 <p>公开的 <a href="https://github.com/Steve-Luo55/my-trendradar/tree/radar-history">radar-history 分支</a>按批次追加保存标题、链接、时间、来源状态及分类。原始数据库和报告单独保存在 Actions 的 collection 快照中，保留 30 天。更早的记录仅包含能找回的批次。</p>
 <h2>什么时候更新与发邮件</h2><p>计划每小时第 37 分钟更新，另有北京时间每天 12:00 的任务。中午起首次成功生成的午报在网站发布后尝试投递，当天其余更新不重复发送。GitHub 可能晚启动或漏跑，无法保证准时送达。投递状态以 Actions 邮件步骤与实际收件为准。
