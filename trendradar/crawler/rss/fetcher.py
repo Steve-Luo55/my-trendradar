@@ -26,6 +26,7 @@ class RSSFeedConfig:
     max_items: int = 0          # 最大条目数（0=不限制）
     enabled: bool = True        # 是否启用
     max_age_days: Optional[int] = None  # 文章最大年龄（天），覆盖全局设置；None=使用全局，0=禁用过滤
+    fallback_url: str = ""      # 同一发布者的备用 RSS
 
 
 class RSSFetcher:
@@ -96,13 +97,20 @@ class RSSFetcher:
         """
         try:
             # 瞬时请求故障只额外尝试一次，不增加等待。
+            url = feed.url
             for attempt in range(2):
                 try:
-                    response = self.session.get(feed.url, timeout=self.timeout)
+                    response = self.session.get(url, timeout=self.timeout)
                     response.raise_for_status()
                     break
                 except requests.RequestException as e:
                     error_response = e.response
+                    if (attempt == 0 and feed.fallback_url and error_response is not None
+                            and error_response.status_code in (404, 410)
+                            and "Retry-After" not in error_response.headers):
+                        url = feed.fallback_url
+                        print(f"[RSS] {feed.name} 主订阅不可用，尝试备用订阅")
+                        continue
                     retryable = isinstance(e, (requests.Timeout, requests.ConnectionError)) and not isinstance(
                         e, requests.exceptions.SSLError
                     )
@@ -121,7 +129,7 @@ class RSSFetcher:
             # Many XML feeds omit charset. requests otherwise guesses Latin-1 for text/xml.
             if response.encoding and response.encoding.lower() == "iso-8859-1" and "charset" not in response.headers.get("Content-Type", "").lower():
                 response.encoding = "utf-8"
-            parsed_items = self.parser.parse(response.text, feed.url)
+            parsed_items = self.parser.parse(response.text, url)
 
             # 限制条目数量（0=不限制）
             if feed.max_items > 0:
@@ -267,6 +275,7 @@ class RSSFetcher:
                 id=feed_config.get("id", ""),
                 name=feed_config.get("name", ""),
                 url=feed_config.get("url", ""),
+                fallback_url=feed_config.get("fallback_url", ""),
                 max_items=feed_config.get("max_items", 0),  # 0=不限制
                 enabled=feed_config.get("enabled", True),
                 max_age_days=max_age_days,  # None=使用全局，0=禁用，>0=覆盖

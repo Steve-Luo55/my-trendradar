@@ -1,44 +1,24 @@
 # 我的 TrendRadar
 
-[English](README-EN.md) · [首页](https://steve-luo55.github.io/my-trendradar/) · [热点报告](https://steve-luo55.github.io/my-trendradar/report/) · [本轮全部抓取](https://steve-luo55.github.io/my-trendradar/all/) · [配置编辑器](https://steve-luo55.github.io/my-trendradar/editor/) · [信源说明](https://steve-luo55.github.io/my-trendradar/sources.html) · [运行记录](https://github.com/Steve-Luo55/my-trendradar/actions)
+[科技与财经午报](https://steve-luo55.github.io/my-trendradar/brief/) · [首页](https://steve-luo55.github.io/my-trendradar/) · [单轮热点](https://steve-luo55.github.io/my-trendradar/report/) · [本轮全部抓取](https://steve-luo55.github.io/my-trendradar/all/) · [可视化配置](https://steve-luo55.github.io/my-trendradar/editor/) · [信源](https://steve-luo55.github.io/my-trendradar/sources.html) · [English](README-EN.md)
 
-个人热点阅读与邮件推送服务。网页按计划采集热榜与 RSS；邮件计划为每天北京时间 12:00 一次，GitHub 晚启动时会晚发。
+按北京时间汇总最近 24 小时内实际采集的美国趋势、全球科技和重要经济金融资讯。可以按轮次查阅入选记录，查看原始报道，搜索近期历史，在当前浏览器收藏。
 
-## 当前接入
+## 阅读
 
-- **12 个平台热榜**：今日头条、百度热搜、华尔街见闻、澎湃新闻、bilibili 热搜、财联社热门、凤凰网、贴吧、微博、抖音、知乎、GitHub Trending。通过 NewsNow 聚合 API 获取标题、榜单名次及原文链接，并非直接抓取各站全文。
-- **3 个 RSS 源**：Google Trends 美国（官方热搜 RSS）、Hacker News（hnrss.org）、Ars Technica（媒体自有 RSS）。
-- 阮一峰博客目前关闭；雅虎财经的默认 RSS 地址返回 404，已关闭。
+- 午报汇总多轮入选标题，同一信源的相同链接只计一次。选读尽量合并同一事件的报道，保留每条引用。展开可核对出处，统计按条目计算。
+- 单轮热点保留上游报告，包括 Google Trends 美国、GitHub Trending、Hacker News 和 Ars Technica 独立展示。全部抓取页面单列 AI 入选、已筛未入选、未记录分类、RSS 超期和关键词匹配。
+- 12 个热榜与 19 个 RSS 分别通过聚合接口和订阅源采集。机构来源包括美联储、美国经济分析局、美国证监会、欧洲央行、国际清算银行和中国国家统计局。科技来源包括 OpenAI、Google DeepMind、GitHub、Hugging Face、arXiv、Nature 和 NASA。实际可用性和更新频率因来源而异。
+- [历史问答](https://github.com/Steve-Luo55/my-trendradar/actions/workflows/ask.yml)供仓库管理者在 GitHub 手动运行，基于最近 30 天入选标题并附引用。问题和答案可能公开，勿输入私人信息。
 
-## 如何使用
+## 定时任务与保留期
 
-从首页选择热点报告、本轮全部抓取、可视化配置或信源说明。本轮全部抓取会显示未命中关键词与超出 RSS 时间窗口的标题，并区分请求失败、返回空列表和配置关闭。阅读页支持搜索、主题标签和明暗主题切换。条目链接指向原始页面。邮件推送使用 QQ SMTP，凭据保存在 GitHub Actions Secrets。
+网页计划每小时第 37 分钟采集。每日北京时间 12:00 另有一次触发，若调度延迟，中午后第一次产生有效选读的定时任务可补上。使用已归档的当日午报控制重复投递。GitHub 可能延迟或漏跑，无法保证准点送达。手动刷新默认关闭邮件。
 
-配置编辑器默认展示可视化设置，原始 YAML/TXT 放在可展开的“显示源码”中；加载本部署去除凭据后的配置快照。编辑草稿保存在当前浏览器，导出并提交到仓库后才会改变后台任务；界面语言切换不会切换成另一套采集配置。
+[历史分支](https://github.com/Steve-Luo55/my-trendradar/tree/radar-history)按批次追加公开标题、链接、来源状态、分类和午报。阅读页提供最近 90 天内有数据的回放与检索。原始数据库、单轮页面与清单通过 Actions 独立保存 30 天。GitHub Secrets 不进入静态网页。
 
-网页更新计划为每小时第 **37 分钟**，不发送邮件；邮件另设每天 **12:00** 一次。全部显示北京时间；GitHub 调度可能延迟或漏触发，不能保证准点送达。每次实际运行时间以网页和 Actions 日志为准。
+## 维护
 
-本副本已移除上游的 7 天签到停用机制，无需每周清空日志签到。GitHub 自身的调度规则仍适用，公开仓库长期没有活动时可能停用定时任务。
+[部署与恢复方法](docs/MY_DEPLOYMENT.md) · [采集与模型配置](config/config.yaml) · [AI 兴趣](config/ai_interests.txt) · [关键词](config/frequency_words.txt) · [工作流](https://github.com/Steve-Luo55/my-trendradar/actions/workflows/crawler.yml) · [升级前版本](https://github.com/Steve-Luo55/my-trendradar/tree/backup/pre-upgrade-20261222)
 
-## 数据与功能边界
-
-当前使用 AI 语义筛选与中文热点分析，关注美国趋势、全球科技和重要经济金融资讯；经济金融事件不要求与科技行业有关，涵盖宏观数据、央行与财政政策、金融市场风险、重大财报和监管变化，过滤日常行情噪声与荐股营销。标题翻译关闭。AI 分类不等于事实核验，API 异常时可能回退关键词筛选。当前榜单仅展示最近一次抓取结果，暂未配置跨次运行的历史数据库或可靠的增量去重。升级后每轮数据库、报告和公开采集清单会保存为 Actions 的 `collection-运行ID-尝试次数` 快照，保留 30 天，可在对应运行页下载；这不等于永久历史库。Google Trends 只接入美国近期热搜 RSS，没有接入完整全球趋势或 Explore 历史曲线；也未覆盖 Reddit、X、YouTube、Product Hunt 等全部榜单。
-
-## 启用 AI
-
-在 GitHub Actions Secrets 中新增 `AI_API_KEY`、`AI_MODEL`（格式：提供商/模型名）和 `AI_ANALYSIS_ENABLED=true`；自定义接口另设 `AI_API_BASE`。下次运行才会调用模型并计费。Key 不要粘贴进公开配置或浏览器编辑器。本部署已设置 `filter.method=ai` 并调整 `config/ai_interests.txt`，同时启用语义筛选与分析。模型使用 `deepseek/deepseek-flash`，Secret `AI_MODEL` 优先。每轮会消耗模型额度；当前没有跨轮模型缓存。分析最多输入 80 条筛选热点，独立展示区另计。
-
-Secrets 仅注入后台，不随网页发布；第三方依赖、仓库写权限和错误日志仍有风险，建议使用独立限额 Key。
-
-## 配置与维护
-
-- [部署和邮件设置](docs/MY_DEPLOYMENT.md)
-- [信源配置](config/config.yaml)
-- [关键词配置](config/frequency_words.txt)
-- [手动运行抓取](https://github.com/Steve-Luo55/my-trendradar/actions/workflows/crawler.yml)
-- [测试通知](https://github.com/Steve-Luo55/my-trendradar/actions/workflows/test-notification.yml)
-- [上游技术文档](https://trendradar.sandev.cc/zh/docs/)
-
-## 来源与许可证
-
-基于 [sansan0/TrendRadar](https://github.com/sansan0/TrendRadar) v6.11.0 修改，保留上游版权说明与 [GPL-3.0 许可证](LICENSE)。平台聚合数据来自 [NewsNow](https://github.com/ourongxing/newsnow)。本仓库移除了赞助广告、邀请返利链接和推广二维码。
+本部署采用 [sansan0/TrendRadar](https://github.com/sansan0/TrendRadar) v6.13.0 内核与个人版配置编辑器，保留上游版权说明与 [GPL-3.0 许可证](LICENSE)。热榜聚合数据来自 [NewsNow](https://github.com/ourongxing/newsnow)。

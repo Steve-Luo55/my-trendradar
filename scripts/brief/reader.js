@@ -33,7 +33,7 @@ function showMethod(){
 }
 $('method').onclick=$('about').onclick=showMethod;
 $('saved').onclick=()=>nav('saved');
-$('stories').innerHTML=stories.map((s,i)=>'<button class="story" data-story="'+i+'"><span class="num">0'+(i+1)+'</span><span><h3>'+esc(s.title)+'</h3>'+(i===0?'<p>'+esc(s.note)+'</p>':'')+'<span class="meta"><span class="cat">'+esc(s.category)+'</span>'+sep+esc(s.ids.map(id=>items[id].src).join('、'))+(s.ids.every(id=>!items[id].last)?sep+'<span class="old">仅早前入选</span>':'')+'</span></span>'+ico('arrow','angle')+'</button>').join('');
+$('stories').innerHTML=stories.map((s,i)=>'<button class="story" data-story="'+i+'"><span class="num">0'+(i+1)+'</span><span><h3>'+esc(s.title)+'</h3>'+(i===0?'<p>'+esc(s.note)+'</p>':'')+'<span class="meta"><span class="cat">'+esc(s.category)+'</span>'+sep+esc([...new Set(s.ids.map(id=>items[id].src))].join('、'))+(s.ids.length>1?' · '+s.ids.length+' 条出处':'')+(s.ids.every(id=>!items[id].last)?sep+'<span class="old">仅早前入选</span>':'')+'</span></span>'+ico('arrow','angle')+'</button>').join('');
 $('chart').innerHTML=runs.map((r,i)=>'<button data-batch="'+i+'" aria-label="查看 '+tstr(i)+' 入选的 '+r.n+' 条"><strong>'+r.n+'</strong><span class="shaft" style="height:'+Math.round(r.n/Math.max(1,...runs.map(b=>b.n))*52)+'px"></span><span class="mono">'+r.time+'</span></button>').join('');
 
 function render(){
@@ -47,7 +47,7 @@ function render(){
  rows.sort((a,b)=>order==='repeat'?b.times.length-a.times.length||latest(b)-latest(a)||a.id-b.id:order==='old'?first(a)-first(b)||a.id-b.id:latest(b)-latest(a)||first(b)-first(a)||a.id-b.id);
  const totalPages=Math.max(1,Math.ceil(rows.length/size));page=Math.min(page,totalPages);
  $('nr').textContent=rows.length+' 条';
- const filterText=[batch!==null?tstr(batch)+' 这一轮':'',category,term?'含“'+term+'”':'',mode==='delta'?'上一窗口未入选':'',mode==='saved'?(sessionOnly?'本次打开期间的收藏':'此浏览器的收藏'):'',mode==='early'?'早前曾入选，最后一轮未入选':'',mode==='last'?'仅看 '+tstr(endIndex)+' 入选的条目':''].filter(Boolean).join(' · ');
+ const filterText=[batch!==null?tstr(batch)+' 这一轮':'',category,term?'含“'+term+'”':'',mode==='delta'?'前 24 小时未入选':'',mode==='saved'?(sessionOnly?'本次打开期间的收藏':'此浏览器的收藏'):'',mode==='early'?'早前曾入选，最后一轮未入选':'',mode==='last'?'仅看 '+tstr(endIndex)+' 入选的条目':''].filter(Boolean).join(' · ');
  $('status').hidden=!filterText;$('status').innerHTML='<span style="overflow-wrap:anywhere;min-width:0">'+esc(filterText)+'</span><button class="action" data-reset>清空筛选 '+ico('x')+'</button>';
  $('list').innerHTML=rows.slice((page-1)*size,page*size).map(x=>'<div class="news"><div class="news-src"><b>'+esc(x.src)+'</b><small>'+esc(x.group)+'</small></div><button class="headline" data-item="'+x.id+'"><span class="title">'+esc(x.title)+'</span><span class="meta">'+tstr(first(x))+' 首次入选'+sep+'<span class="'+(x.last?'cat':'old')+'">'+(x.last?(first(x)===endIndex?'末轮首次入选':'末轮仍入选'):'仅早前入选')+'</span></span></button><button class="rec" data-item="'+x.id+'" aria-label="查看 '+esc(x.title)+' 的入选记录">'+timeline(x)+x.times.length+' / '+runs.length+' 轮入选</button>'+pin(x)+'</div>').join('')||'<div class="blank"><p>'+(mode==='saved'&&!items.filter(x=>pins.has(x.key)).length?'点条目右侧的书签图标，就能把它留在这里。':'没有符合条件的条目。')+'</p><button class="action" data-reset>查看全部条目 '+ico('arrow')+'</button></div>';
  $('pages').innerHTML=totalPages<2?'':'<button data-page="'+(page-1)+'" '+(page===1?'disabled':'')+'>'+ico('back')+' 上一页</button><span>'+page+' / '+totalPages+'</span><button data-page="'+(page+1)+'" '+(page===totalPages?'disabled':'')+'>下一页 '+ico('arrow')+'</button>';
@@ -95,7 +95,7 @@ $('topics').innerHTML=Array.from($('category').options).slice(1).map(({value})=>
  const n=items.filter(x=>x.group===value).length;
  return '<button data-group="'+esc(value)+'">'+esc(value)+'<span style="width:'+Math.round(100*n/Math.max(stats.unique,1))+'%"></span><b>'+n+'</b></button>'
 }).join('');
-$('delta').textContent=edition.hasPrior?'上一窗口未入选 '+(stats.unique-stats.previous)+' 条 ↗':'上一窗口缺少记录，暂不比较';
+$('delta').textContent=edition.hasPrior?'前 24 小时未入选 '+(stats.unique-stats.previous)+' 条 ↗':'上一窗口缺少记录，暂不比较';
 $('delta').disabled=!edition.hasPrior;
 $('delta').onclick=()=>nav('delta');
 $('bounds').innerHTML=tstr(0)+'<span>'+tstr(endIndex)+'</span>';
